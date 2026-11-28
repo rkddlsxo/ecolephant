@@ -52,6 +52,39 @@ class TransactionalOutboxStore:
             if sns_notify_fn is not None:
                 sns_notify_fn(event)
             event["status"] = "PUBLISHED"
-            relayed_count +=1
+            relayed_count += 1
 
         return relayed_count
+
+
+class FencedIdempotentConsumer:
+    """[Standard SQS 순서 역전(Out-of-Order) 및 중복 메시지 방어 컨슈머]
+    AWS Standard SQS는 처리량이 무제한이고 저렴한 대신:
+      1) 같은 메시지가 2번 이상 도착(At-Least-Once)할 수 있고,
+      2) 최신 이벤트(version=2)가 먼저 도착한 뒤 과거 이벤트(version=1)가 뒤늦게 도착할 수 있습니다.
+    이를 방어하기 위해 message_id 멱등성 체크와 sequence_version(Fencing Token) 비교를 수행합니다.
+    """
+
+    def __init__(self):
+        self.processed_message_ids = set()
+        self.latest_version_by_session = {}
+        self.session_state = {}
+
+    def consume_sqs_event(self, message_id, session_id, sequence_version, state_payload):
+        """중복 메시지나 과거 버전(stale) 메시지는 무시('DUPLICATE' / 'STALE_IGNORED')하고,
+        최신 버전일 때만 상태를 갱신('APPLIED')합니다.
+        """
+        if message_id in self.processed_message_ids:
+            return "DUPLICATE"
+
+        current_ver = self.latest_version_by_session.get(session_id, 0)
+        # Standard SQS는 순서가 뒤집혀서 도착할 수 있으므로, 지금 들어온 메시지의 버전이 이미 반영된 최신 버전보다 작거나 같으면, "STALE_IGNORED"로 무시하고,
+        # 더 클 때만 최신 버전을 갱신하는 펜싱 토큰 로직.
+        if int(sequence_version) <= current_ver:
+            return "STALE_IGNORED"
+        self.latest_version_by_session[session_id] = int(sequence_version)
+
+        self.processed_message_ids.add(message_id)
+        self.session_state[session_id] = state_payload
+        return "APPLIED"
+
