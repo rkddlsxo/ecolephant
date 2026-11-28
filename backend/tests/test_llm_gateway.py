@@ -2,6 +2,7 @@
 import unittest
 
 from backend.ecolephant.llm_gateway import (
+    SingleflightCacheGuard,
     StateMachineCircuitBreaker,
     build_semantic_bucket_key,
     enforce_input_guardrail,
@@ -66,6 +67,17 @@ class Day4LLMGatewayPatternsTest(unittest.TestCase):
         self.assertTrue(chunks[0].startswith("data: "))
         self.assertIn('"done": false', chunks[0])
         self.assertIn('"done": true', chunks[-1])
+
+    def test_singleflight_cache_guard_coalesces_concurrent_requests_into_one_llm_call(self):
+        guard = SingleflightCacheGuard()
+        key = build_semantic_bucket_key(0.63, "forward_head", warning_count=3)
+        results = guard.get_or_compute_batch(
+            bucket_key=key,
+            concurrent_request_count=50,
+            compute_fn=lambda: "턱을 당기고 모니터 높이를 눈높이에 맞추세요.",
+        )
+        self.assertEqual(len(results), 50)
+        self.assertEqual(guard.llm_call_count, 1)
 
 
 if __name__ == "__main__":
