@@ -1,6 +1,7 @@
 """Static contract tests for Terraform, Ansible, and zero-downtime deployment configs."""
 
 from pathlib import Path
+import importlib.util
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -169,7 +170,11 @@ class TerraformAndAnsibleContractTests(unittest.TestCase):
 
     def test_bedrock_ai_coach_lambda_handler_and_fallback_before_key_issuance(self):
         """[Lambda + Bedrock 대체 LLM API 검증] 키 발급 전(또는 장애 시)에는 규칙 기반 코칭으로 Fallback하고, 키 주입 시 LLM 응답을 반환해야 합니다."""
-        from backend.ecolephant.aws_ai_coach import generate_ai_posture_coaching, lambda_handler
+        spec = importlib.util.spec_from_file_location("aws_ai_coach", ROOT / "backend" / "ecolephant" / "aws_ai_coach.py")
+        coach_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(coach_mod)
+        generate_ai_posture_coaching = coach_mod.generate_ai_posture_coaching
+        lambda_handler = coach_mod.lambda_handler
 
         stats = {"good_ratio": 0.62, "warning_count": 5, "dominant_issue": "forward_head"}
 
@@ -194,7 +199,11 @@ class TerraformAndAnsibleContractTests(unittest.TestCase):
 
     def test_s3_telemetry_datalake_hive_partitioning_and_bucket_prefix_guard(self):
         """[5일 플랜 Day 1 검증] 현대차 커넥티드카 스타일 S3 데이터 레이크는 year/month/day Hive 파티션 경로로 저장하고 미승인 버킷명을 차단해야 합니다."""
-        from backend.ecolephant.telemetry_datalake import archive_completed_session_to_s3, build_s3_partition_key
+        spec = importlib.util.spec_from_file_location("telemetry_datalake", ROOT / "backend" / "ecolephant" / "telemetry_datalake.py")
+        datalake_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(datalake_mod)
+        archive_completed_session_to_s3 = datalake_mod.archive_completed_session_to_s3
+        build_s3_partition_key = datalake_mod.build_s3_partition_key
 
         key = build_s3_partition_key("2026-11-23T14:30:00Z", "sess-101")
         self.assertEqual(key, "telemetry/year=2026/month=11/day=23/session_sess-101.json")

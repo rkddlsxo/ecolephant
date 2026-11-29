@@ -134,15 +134,15 @@ resource "aws_security_group" "rds" {
 }
 
 resource "aws_db_instance" "postgres" {
-  identifier             = "${var.team_account_name}-${var.project_name}-pg"
-  engine                 = "postgres"
-  engine_version         = "16"
-  instance_class         = "db.t3.micro"
-  allocated_storage      = 20
-  storage_type           = "gp3"
-  storage_encrypted      = true
-  db_name                = "ecolephant"
-  username               = "ecolephant"
+  identifier                  = "${var.team_account_name}-${var.project_name}-pg"
+  engine                      = "postgres"
+  engine_version              = "16"
+  instance_class              = "db.t3.micro"
+  allocated_storage           = 20
+  storage_type                = "gp3"
+  storage_encrypted           = true
+  db_name                     = "ecolephant"
+  username                    = "ecolephant"
   manage_master_user_password = true
 
   # [RDS 필수 규칙] Single-AZ(multi_az = false) 및 외부 인터넷 직접 접속 차단(publicly_accessible = false)
