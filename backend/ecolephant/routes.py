@@ -9,10 +9,20 @@ from flask import Blueprint, current_app, g, jsonify, request
 from .auth import require_owner
 from .contracts import MODES, iso, timestamp, validate
 from .errors import ApiError
+from .llm_gateway import (
+    SingleflightCacheGuard,
+    build_semantic_bucket_key,
+    enforce_input_guardrail,
+    enforce_output_guardrail,
+    normalize_v3_posture_issue,
+    select_bedrock_model,
+)
 from .metrics import aggregate, indexed_timeline, time_buckets, timeline, valid_timeline_cache
+from .pomodoro_challenge import evaluate_pomodoro_challenge
 from . import service
 
 api = Blueprint("api", __name__)
+_coach_cache_guard = SingleflightCacheGuard()
 
 
 def repo():
@@ -253,3 +263,57 @@ def statistics():
         groups.extend(source_groups)
     return jsonify({"from": iso(low), "to": iso(high), "timezone": zone_name, "group_by": group_by,
                     "include_active": include == "true", "groups": groups, "unassigned_unknown_duration_ms": unknown})
+
+
+def evaluate_ai_coach_summary(payload):
+    """[AI 코칭 + 25분 뽀모도로 통합 평가 파이프라인]
+    1) 프라이버시 경계 검사(원본 영상/관절점 키 포함 시 422 차단) 및 Input 프롬프트 인젝션 가드레일 검사
+    2) 25분 뽀모도로 챌린지(duration_minutes, good_ratio) 달성 여부 및 등급(S/A/B/C) 판정
+    3) 10% 시맨틱 버킷 키 생성 및 Singleflight 캐시 병합을 통한 Bedrock 코칭 생성
+    """
+    forbidden_raw_keys = {"frame", "image", "landmarks", "raw_imu"}
+    if isinstance(payload, dict) and (forbidden_raw_keys & set(payload.keys())):
+        raise ApiError(422, "privacy_boundary_violation", "원본 영상·관절점·원시 센서 데이터는 전송할 수 없습니다.")
+
+    good_ratio = float(payload.get("good_ratio", 0.80))
+    duration_minutes = int(payload.get("duration_minutes", 25))
+    raw_issue = str(payload.get("dominant_issue", "chin_forward"))
+    v3_issue = normalize_v3_posture_issue(raw_issue)
+    dominant_issue = v3_issue["display_type"]
+    question = enforce_input_guardrail(payload.get("question", "바른 착석 습관 코칭 요청"))
+
+    # POST /api/v1/ai-coach/evaluate 라우트 뼈대
+    # 이 API는 요청이 들어오면, 프라이버시 금지 키나 프롬포트 인젝션이 있으면 422에러로 즉시 차단하고,
+    # 정상 요약 지표면 ① 25분 뽀모도로 등급 판정 → ② 10% 시맨틱 버킷 키 생성 → ③ Singleflight 캐시 병합 & Bedrock 모델 라우팅을 한 번에 수행해 반환.
+    pomodoro = evaluate_pomodoro_challenge(good_ratio, duration_minutes)
+    bucket_key = build_semantic_bucket_key(good_ratio, dominant_issue)
+    model = select_bedrock_model("deep_report")
+
+    coaching = _coach_cache_guard.get_or_compute_batch(
+        bucket_key=bucket_key,
+        concurrent_request_count=1,
+        compute_fn=lambda: enforce_output_guardrail(
+            f"[{model}] 바른 자세 유지율 {int(good_ratio * 100)}% ({pomodoro['grade']}등급, {v3_issue['label']}): {v3_issue['stretch']}"
+        ),
+    )[0]
+    return {
+        "policy_id": "draft-web-v3",
+        "question": question,
+        "model": model,
+        "bucket_key": bucket_key,
+        "display_posture_type": v3_issue["display_type"],
+        "display_posture_label": v3_issue["label"],
+        "pomodoro": pomodoro,
+        "coaching": coaching,
+    }
+
+
+@api.post("/api/v1/ai-coach/evaluate")
+@require_owner
+def ai_coach_evaluate():
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify(evaluate_ai_coach_summary(payload)), 200
+    except ValueError as exc:
+        raise ApiError(422, "guardrail_blocked", str(exc)) from None
+
