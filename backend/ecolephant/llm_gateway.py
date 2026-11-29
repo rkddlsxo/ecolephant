@@ -29,6 +29,26 @@ def enforce_output_guardrail(llm_text):
     return sanitized
 
 
+def normalize_v3_posture_issue(posture_type="chin_forward"):
+    """[ai/src/posture-display.ts & draft-web-v3 연동]
+    ML 모듈(draft-web-v3)의 2갈래 표시 규칙과 동일하게:
+    - 'head_down' 또는 'combined' -> 'head_down' ('고개 숙임': 목 뒤 늘이기·가슴 펴기 + 화면 높이 안내)
+    - 'chin_forward' (또는 'forward_head') -> 'chin_forward' ('고개 앞으로 쏠림': 턱 당기기)
+    로 정규화하여 프론트/AI 모듈과 백엔드 LLM 캐시 키·코칭 문구를 100% 일치시킵니다.
+    """
+    if posture_type in {"head_down", "combined"}:
+        return {
+            "display_type": "head_down",
+            "label": "고개 숙임",
+            "stretch": "목 뒤 늘이기·가슴 펴기 (화면을 눈높이까지 올리면 고개를 덜 숙이게 돼요.)",
+        }
+    return {
+        "display_type": "chin_forward",
+        "label": "고개 앞으로 쏠림",
+        "stretch": "턱 당기기 (고개를 숙이지 않고 턱을 뒤로 밀어 5초간 유지해요.)",
+    }
+
+
 def build_semantic_bucket_key(good_ratio, dominant_issue="forward_head", warning_count=0):
     """[Semantic Bucket Caching] 0.62와 0.64처럼 의미가 사실상 같은 자세 통계를 10% 단위 구간('60pct')으로 묶어 캐시 적중률을 높입니다."""
     bucket_pct = int(float(good_ratio) * 10) * 10
@@ -86,4 +106,25 @@ def stream_bedrock_coaching_sse(coaching_text, chunk_size=4):
         token = safe_text[idx : idx + int(chunk_size)]
         yield f"data: {json.dumps({'token': token, 'done': False}, ensure_ascii=False)}\n\n"
     yield f"data: {json.dumps({'token': '', 'done': True}, ensure_ascii=False)}\n\n"
+
+
+class SingleflightCacheGuard:
+    """[Cache Stampede(Thundering Herd) 방어 & Singleflight 요청 병합]
+    동일한 자세 버킷 키(bucket_key)에 대해 캐시가 비어 있는 순간 여러 요청이 동시에 몰려와도
+    외부 Bedrock LLM(compute_fn)은 딱 1번만 호출하고 결과를 캐시에 저장해 공유합니다.
+    """
+
+    def __init__(self):
+        self.cache = {}
+        self.llm_call_count = 0
+
+    def get_or_compute_batch(self, bucket_key, concurrent_request_count, compute_fn):
+        """동시에 concurrent_request_count개의 요청이 같은 bucket_key로 들어왔을 때
+        Singleflight 병합으로 LLM을 1번만 호출하고 동일한 응답 리스트를 반환합니다.
+        """
+        if bucket_key not in self.cache:
+            self.cache[bucket_key] = enforce_output_guardrail(compute_fn())
+            self.llm_call_count += 1
+        return [self.cache[bucket_key] for _ in range(int(concurrent_request_count))]
+
 

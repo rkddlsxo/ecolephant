@@ -1,7 +1,10 @@
 """Transactional Outbox 원자성(Dual Write 방어) 및 SQS/SNS 릴레이 멱등성 검증."""
 import unittest
 
-from backend.ecolephant.transactional_outbox import TransactionalOutboxStore
+from backend.ecolephant.transactional_outbox import (
+    FencedIdempotentConsumer,
+    TransactionalOutboxStore,
+)
 
 
 class Day3TransactionalOutboxTest(unittest.TestCase):
@@ -37,6 +40,22 @@ class Day3TransactionalOutboxTest(unittest.TestCase):
         )
         self.assertEqual(relayed_again, 0)
         self.assertEqual(len(sqs_sent), 1)
+
+    def test_fenced_idempotent_consumer_blocks_duplicate_and_out_of_order_stale_events(self):
+        consumer = FencedIdempotentConsumer()
+
+        # 1) 최신 이벤트(version=2)가 먼저 도착한 경우 -> 정상 반영('APPLIED')
+        res1 = consumer.consume_sqs_event("msg-2", "sess-100", sequence_version=2, state_payload={"status": "completed"})
+        self.assertEqual(res1, "APPLIED")
+
+        # 2) 똑같은 message_id('msg-2')가 중복 도착한 경우 -> 중복 차단('DUPLICATE')
+        res_dup = consumer.consume_sqs_event("msg-2", "sess-100", sequence_version=2, state_payload={"status": "completed"})
+        self.assertEqual(res_dup, "DUPLICATE")
+
+        # 3) 네트워크 지연으로 과거 이벤트(version=1)가 뒤늦게 도착한 경우 -> 순서 역전 방어('STALE_IGNORED')
+        res_stale = consumer.consume_sqs_event("msg-1", "sess-100", sequence_version=1, state_payload={"status": "active"})
+        self.assertEqual(res_stale, "STALE_IGNORED")
+        self.assertEqual(consumer.session_state["sess-100"]["status"], "completed")
 
 
 if __name__ == "__main__":

@@ -40,7 +40,7 @@ for old_id in $OLD_CONTAINERS; do
   docker rm -f "$old_id"
 done
 
-# 백엔드가 새 정책(draft-web-v2)를 먼저 지원하도록 교체가 끝났으니 이제 프론트 화면을 새로 빌드해 반영
+# 백엔드가 새 정책(draft-web-v2, draft-web-v3)을 먼저 지원하도록 교체가 끝났으니 이제 프론트 화면을 새로 빌드해 반영
 npm run build
 docker compose exec -T web nginx -s reload
 curl -fsS http://127.0.0.1:8080/health

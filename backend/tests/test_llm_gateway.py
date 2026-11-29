@@ -2,10 +2,12 @@
 import unittest
 
 from backend.ecolephant.llm_gateway import (
+    SingleflightCacheGuard,
     StateMachineCircuitBreaker,
     build_semantic_bucket_key,
     enforce_input_guardrail,
     enforce_output_guardrail,
+    normalize_v3_posture_issue,
     select_bedrock_model,
     stream_bedrock_coaching_sse,
 )
@@ -66,6 +68,32 @@ class Day4LLMGatewayPatternsTest(unittest.TestCase):
         self.assertTrue(chunks[0].startswith("data: "))
         self.assertIn('"done": false', chunks[0])
         self.assertIn('"done": true', chunks[-1])
+
+    def test_singleflight_cache_guard_coalesces_concurrent_requests_into_one_llm_call(self):
+        guard = SingleflightCacheGuard()
+        key = build_semantic_bucket_key(0.63, "forward_head", warning_count=3)
+        results = guard.get_or_compute_batch(
+            bucket_key=key,
+            concurrent_request_count=50,
+            compute_fn=lambda: "턱을 당기고 모니터 높이를 눈높이에 맞추세요.",
+        )
+        self.assertEqual(len(results), 50)
+        self.assertEqual(guard.llm_call_count, 1)
+
+    def test_normalize_v3_posture_issue_aligns_with_ai_posture_display_and_stretching(self):
+        # ai/src/posture-display.ts (draft-web-v3): head_down과 combined는 둘 다 '고개 숙임'('head_down')으로 통합
+        down = normalize_v3_posture_issue("head_down")
+        comb = normalize_v3_posture_issue("combined")
+        self.assertEqual(down["display_type"], "head_down")
+        self.assertEqual(comb["display_type"], "head_down")
+        self.assertEqual(down["label"], "고개 숙임")
+        self.assertIn("목 뒤 늘이기", down["stretch"])
+
+        # chin_forward는 '고개 앞으로 쏠림' + '턱 당기기'
+        fwd = normalize_v3_posture_issue("chin_forward")
+        self.assertEqual(fwd["display_type"], "chin_forward")
+        self.assertEqual(fwd["label"], "고개 앞으로 쏠림")
+        self.assertIn("턱 당기기", fwd["stretch"])
 
 
 if __name__ == "__main__":
