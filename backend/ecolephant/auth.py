@@ -1,10 +1,14 @@
 from functools import wraps
 import hashlib
 import hmac
+import re
 
 import jwt
 from flask import current_app, g, request
 from .errors import ApiError
+
+# Guest device token: "guest-" + 32 random bytes in base64url (43 chars), created by the browser.
+GUEST_TOKEN = re.compile(r"guest-[A-Za-z0-9_-]{43}")
 
 
 def require_owner(handler):
@@ -19,6 +23,12 @@ def require_owner(handler):
             if not expected or not hmac.compare_digest(token, expected):
                 raise ApiError(401, "unauthorized", "로컬 실행 설정을 확인해 주세요.")
             g.owner = "local-" + hashlib.sha256(token.encode()).hexdigest()[:24]
+        elif current_app.config["AUTH_MODE"] == "guest":
+            # No account: each browser keeps its own random token, and the owner is derived from it.
+            # Only the hash is used as the owner, so the raw token is never stored server-side.
+            if not GUEST_TOKEN.fullmatch(token):
+                raise ApiError(401, "unauthorized", "기기 식별 정보를 확인해 주세요.")
+            g.owner = "guest-" + hashlib.sha256(token.encode()).hexdigest()[:32]
         else:
             try:
                 key = current_app.extensions["jwks"].get_signing_key_from_jwt(token)

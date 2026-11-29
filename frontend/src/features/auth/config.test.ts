@@ -136,4 +136,33 @@ describe('authentication configuration', () => {
       ).kind,
     ).toBe('cognito');
   });
+
+  it('allows guest mode only on HTTPS pages with an HTTPS API', () => {
+    const env = {
+      DEV: false,
+      VITE_AUTH_MODE: 'guest',
+      VITE_API_BASE_URL: 'https://abc.execute-api.ap-northeast-2.amazonaws.com',
+    };
+    expect(resolveAuthConfig(env, 'https://main.example.amplifyapp.com')).toEqual({
+      kind: 'guest',
+      apiBaseUrl: env.VITE_API_BASE_URL,
+    });
+    expect(resolveAuthConfig(env, 'http://example.invalid').kind).toBe('unavailable');
+    expect(
+      resolveAuthConfig(
+        { ...env, VITE_API_BASE_URL: 'http://api.example.invalid' },
+        'https://main.example.amplifyapp.com',
+      ).kind,
+    ).toBe('unavailable');
+    expect(
+      resolveAuthConfig({ ...env, VITE_API_BASE_URL: '' }, 'https://main.example.amplifyapp.com')
+        .kind,
+    ).toBe('unavailable');
+    expect(
+      resolveAuthConfig(
+        { ...env, VITE_API_BASE_URL: 'https://127.0.0.1:5000' },
+        'https://main.example.amplifyapp.com',
+      ).kind,
+    ).toBe('unavailable');
+  });
 });

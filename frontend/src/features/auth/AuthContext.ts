@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
 export interface AuthContextValue {
-  kind: 'preview' | 'local' | 'cognito';
+  kind: 'preview' | 'local' | 'guest' | 'cognito';
   signOut(): Promise<void>;
 }
 

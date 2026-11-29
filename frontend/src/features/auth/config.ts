@@ -10,6 +10,7 @@ export interface AuthEnvironment {
 export type AuthConfig =
   | { kind: 'preview'; apiBaseUrl: string }
   | { kind: 'local'; token: string; apiBaseUrl: string }
+  | { kind: 'guest'; apiBaseUrl: string }
   | { kind: 'cognito'; userPoolId: string; clientId: string; apiBaseUrl: string }
   | { kind: 'unavailable' };
 
@@ -63,6 +64,15 @@ export function resolveAuthConfig(env: AuthEnvironment, origin: string): AuthCon
     const token = env.VITE_LOCAL_TOKEN?.trim();
     if (!env.DEV || !token || !loopback(page) || !loopback(api)) return unavailable;
     return { kind: 'local', token, apiBaseUrl };
+  }
+  if (mode === 'guest') {
+    // Hosted demo without accounts: each browser keeps its own random device token.
+    if (!env.DEV && !apiBaseUrl) return unavailable;
+    if (page.protocol !== 'https:' && !loopback(page)) return unavailable;
+    if (loopbackDestination(api) && !loopback(page)) return unavailable;
+    if (api.protocol !== 'https:' && !(env.DEV && loopback(page) && loopback(api)))
+      return unavailable;
+    return { kind: 'guest', apiBaseUrl };
   }
   if (mode === 'cognito') {
     const userPoolId = env.VITE_COGNITO_USER_POOL_ID?.trim() ?? '';
