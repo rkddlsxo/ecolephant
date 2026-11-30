@@ -3,7 +3,7 @@ import type { AuthConfig } from './config';
 export type AuthStep = 'done' | 'new_password' | 'code' | 'reset_password' | 'unsupported';
 
 export interface AuthAdapter {
-  kind: 'preview' | 'local' | 'cognito';
+  kind: 'preview' | 'local' | 'guest' | 'cognito';
   restore(): Promise<boolean>;
   signIn(username: string, password: string): Promise<AuthStep>;
   confirm(response: string): Promise<AuthStep>;
@@ -29,8 +29,60 @@ function authStep(step: string): AuthStep {
   return 'unsupported';
 }
 
+export const GUEST_TOKEN_KEY = 'ecolephant.guest-token';
+const GUEST_TOKEN = /^guest-[A-Za-z0-9_-]{43}$/;
+
+function newGuestToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const base64 = btoa(String.fromCharCode(...bytes));
+  return 'guest-' + base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** Reads or creates this browser's device token. Falls back to memory when storage is blocked. */
+export function guestToken(storage: Pick<Storage, 'getItem' | 'setItem'> | null) {
+  try {
+    const saved = storage?.getItem(GUEST_TOKEN_KEY);
+    if (saved && GUEST_TOKEN.test(saved)) return saved;
+  } catch {
+    // Storage can throw (privacy mode, blocked cookies); keep a token for this tab only.
+  }
+  const token = newGuestToken();
+  try {
+    storage?.setItem(GUEST_TOKEN_KEY, token);
+  } catch {
+    // Ignore: the token still works for this tab.
+  }
+  return token;
+}
+
+function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export async function createAuthAdapter(config: AuthConfig): Promise<AuthAdapter | null> {
   if (config.kind === 'unavailable') return null;
+  if (config.kind === 'guest') {
+    const token = guestToken(browserStorage());
+    return {
+      kind: 'guest',
+      restore: async () => true,
+      signIn: async () => 'unsupported',
+      confirm: async () => 'unsupported',
+      getToken: async () => token,
+      getOwnerId: async () => 'guest',
+      requestReset: async () => {
+        throw new Error('Guest mode has no password');
+      },
+      confirmReset: async () => {
+        throw new Error('Guest mode has no password');
+      },
+      signOut: async () => undefined,
+    };
+  }
   if (config.kind === 'local' || config.kind === 'preview') {
     return {
       kind: config.kind,

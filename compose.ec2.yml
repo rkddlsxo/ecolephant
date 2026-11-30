@@ -1,0 +1,34 @@
+# 학교 캡스톤 AWS 정책에 맞춘 최소 배포 (EC2 t3.micro 1대, 2026-11)
+# - 프론트는 Amplify, HTTPS API 주소는 API Gateway 기본 도메인이 맡는다. EC2는 API만 받는다.
+# - 인증은 게스트(기기 토큰) 모드. 정책상 Cognito는 제공되지 않는다.
+# - 저장소는 EC2 안 SQLite(이름 있는 볼륨). Redis·RabbitMQ·Postgres·nginx는 쓰지 않는다.
+# 실행: docker compose -f compose.ec2.yml up -d --build
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: backend/.env
+    environment:
+      ECOLEPHANT_AUTH_MODE: guest
+      ECOLEPHANT_STORAGE: sqlite
+      ECOLEPHANT_DATABASE: /data/ecolephant.sqlite3
+    volumes:
+      - ecolephant-data:/data
+    ports:
+      - "80:5000"
+    mem_limit: 384m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  ecolephant-data:

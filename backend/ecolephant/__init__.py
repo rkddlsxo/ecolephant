@@ -42,12 +42,16 @@ def create_app(config=None):
         app.logger.setLevel(logging.INFO)
     from .policies import load_catalog
     app.extensions["policies"] = load_catalog(app.config.get("POLICIES"))
-    if app.config["AUTH_MODE"] not in {"local", "cognito"}:
+    if app.config["AUTH_MODE"] not in {"local", "guest", "cognito"}:
         raise RuntimeError("Unsupported authentication mode")
     if app.config["AUTH_MODE"] == "local":
         if os.getenv("AWS_LAMBDA_FUNCTION_NAME") or not app.config["LOCAL_TOKEN"]:
             raise RuntimeError("Run npm run setup locally; Lambda requires Cognito authentication")
         app.config["TRUSTED_HOSTS"] = ["localhost", "127.0.0.1", "[::1]"]
+    elif app.config["AUTH_MODE"] == "guest":
+        # Hosted demo without accounts (school AWS policy provides no Cognito). Browser origin must be explicit.
+        if not app.config["ALLOWED_ORIGIN"].startswith("https://"):
+            raise RuntimeError("Guest mode requires an HTTPS ECOLEPHANT_ALLOWED_ORIGIN")
     else:
         if not app.config["JWT_ISSUER"].startswith("https://cognito-idp.") or not app.config["JWT_CLIENT_ID"]:
             raise RuntimeError("Cognito issuer and client ID are required")
