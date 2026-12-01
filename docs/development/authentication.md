@@ -1,7 +1,22 @@
 # 로그인 연결과 검증 범위
 
 현재 로컬 개발은 루프백 전용 토큰을 사용합니다. 백엔드 설정 없이 프론트만 실행하면 카메라 미리보기만 가능합니다.
+학교 캡스톤 AWS 계정에서는 Cognito 사용자 풀이 제공되지 않아, 공개 시연용으로 **게스트(기기 토큰) 모드**(`guest`)를 추가했습니다.
 운영 후보인 Cognito 로그인은 설정했을 때만 켜지며 실제 사용자 풀·계정으로는 아직 검증하지 않았습니다.
+
+## 게스트(기기 토큰) 모드 (학교 AWS 정책 대안)
+
+Cognito 없이 배포 환경(Amplify HTTPS 화면 + API Gateway HTTPS API + EC2)에서 기기별 기록을 분리 저장하기 위한 시연 모드입니다.
+
+| 구분 | 환경 변수 | 값 / 조건 |
+|---|---|---|
+| 프론트 | `VITE_AUTH_MODE` | `guest` (HTTPS 페이지 + HTTPS API에서만 활성화, 원격 페이지에서 loopback API 차단) |
+| 프론트 | `VITE_API_BASE_URL` | API Gateway 등 배포 API의 HTTPS 주소 |
+| 백엔드 | `ECOLEPHANT_AUTH_MODE` | `guest` |
+| 백엔드 | `ECOLEPHANT_ALLOWED_ORIGIN` | `https://`로 시작하는 프론트 주소 (HTTP 주소 시 기동 거부) |
+
+- **토큰 및 소유자 격리**: 브라우저 첫 접속 시 `guest-` + 32바이트 랜덤 base64url(43자) 기기 토큰을 생성해 `localStorage`(`ecolephant.guest-token`)에 보관합니다. 서버는 토큰 원문을 저장하지 않고 `guest-` + `sha256(token)` 앞 32자리 해시만 소유자로 사용해 타 기기 조회(`404`)·삭제(`204`, 원본 보존)를 격리합니다.
+- **알려진 한계**: 계정이 없으므로 브라우저를 바꾸거나 사이트 데이터를 삭제하면 이전 기록이 보이지 않습니다. 요청 수 제한이 없는 시연 범위이며, 공개 운영 전환 전 Rate Limiting 및 계정 인증 검토가 필요합니다.
 
 ## Cognito 설정
 
