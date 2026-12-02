@@ -17,9 +17,10 @@ import {
   History,
   Timer,
 } from 'lucide-react';
-import { Button, ErrorState, formatDuration, Modal, Notice } from '../components/ui';
+import { Select } from '../components/Select';
+import { Button, ErrorState, formatDuration, Modal, modeLabel, Notice } from '../components/ui';
 import { stopBackgroundCamera, useBackgroundCamera } from '../features/camera/background-camera';
-import { useAirPods } from '../features/measurement/airpods/airpods-link';
+import { airpodsHelperEnabled, useAirPods } from '../features/measurement/airpods/airpods-link';
 import { useCameraPipeline } from '../features/measurement/camera-pipeline';
 import { measurement } from '../features/measurement/controller';
 import { usePolicyCheck } from '../features/measurement/policy';
@@ -44,19 +45,28 @@ const postureLabel = (type: Parameters<typeof displayPostureType>[0]) => {
 const changeThresholds = policy.camera_change_thresholds;
 const signed = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(3)}`;
 
+/** Measurement modes, offered only with the AirPods helper dev flag (DEC-003 testing). */
+const modeOptions = (['webcam', 'combined', 'airpods'] as const).map((value) => ({
+  value,
+  label: modeLabel[value],
+}));
+
 export function MeasurePage() {
   const state = useMeasurement();
   const muted = usePreferences((value) => value.muted);
   const setMuted = usePreferences((value) => value.setMuted);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [selectedMode, setSelectedMode] = useState<Mode>('webcam');
   const running = ['starting', 'active', 'paused', 'recalibrating', 'ending'].includes(state.phase);
   const camera = state.input === 'camera';
   const pipeline = useCameraPipeline();
   const airpods = useAirPods();
-  // The page measures with the real camera only. The camera is turned on and the baseline taken
+  // The page measures with the real camera. The camera is turned on and the baseline taken
   // on the calibration page; the background camera keeps it running here (no preview).
+  // With the dev flag `?airpods=helper` the AirPods helper can join (or replace) the camera.
   // Test input (synthetic signals) stays in the controller for automated tests only.
-  const mode: Mode = 'webcam';
+  const helper = airpodsHelperEnabled();
+  const mode: Mode = helper ? selectedMode : 'webcam';
   const policyCheck = usePolicyCheck(mode);
   const cameraReady = !camera || (pipeline.status === 'running' && pipeline.hasBaseline);
   // The camera kept on from the calibration page (or during the measurement).
@@ -94,6 +104,17 @@ export function MeasurePage() {
               : '가상 입력으로 측정·알림·저장 흐름이 잘 이어지는지 확인하는 화면이에요.'}
           </p>
         </div>
+        {helper && (
+          <div className="measure-mode-select">
+            <Select<Mode>
+              label="측정 방식"
+              value={running ? state.mode : mode}
+              disabled={running}
+              onChange={setSelectedMode}
+              options={modeOptions}
+            />
+          </div>
+        )}
       </div>
       <Notice>
         {camera
