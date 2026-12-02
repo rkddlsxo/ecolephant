@@ -222,6 +222,16 @@ class TerraformAndAnsibleContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             archive_completed_session_to_s3("wrong-bucket-name", record)
 
+    def test_ec2_minimal_compose_enforces_guest_auth_memory_limit_and_log_rotation(self):
+        """학교 AWS 정책용 compose.ec2.yml이 게스트 인증, 384m 메모리 상한, 헬스체크, 로그 로테이션을 유지하고 비밀키를 하드코딩하지 않아야 합니다."""
+        ec2_compose = (ROOT / "compose.ec2.yml").read_text(encoding="utf-8")
+
+        self.assertIn("ECOLEPHANT_AUTH_MODE: guest", ec2_compose)
+        self.assertIn("mem_limit: 384m",ec2_compose)
+        self.assertIn("healthcheck:", ec2_compose)
+        self.assertIn('max-size: "10m"',ec2_compose)
+        self.assertNotIn("AKIA",ec2_compose)
+
 
 if __name__ == "__main__":
     unittest.main()

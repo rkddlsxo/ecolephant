@@ -1,0 +1,139 @@
+<mxfile host="app.diagrams.net" modified="2026-11-29T16:15:00.000Z" agent="Antigravity" version="24.7.0" type="device">
+  <diagram id="ecolephant-aws-vpc-arch" name="ecolephant AWS VPC Architecture">
+    <mxGraphModel dx="1480" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1680" pageHeight="1050" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="ecolephant — AI 자세 코칭 서비스 · AWS Cloud &amp; VPC Architecture (inha-capstone-20 · ap-northeast-2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#232F3E;fontColor=#FFFFFF;strokeColor=#FF9900;strokeWidth=2;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1600" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- 1. Client Privacy Boundary -->
+        <mxCell id="client_group" value="Client · Privacy Boundary (원본 영상 · 관절점 · 원시 센서 외부 전송 0%)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#64748B;strokeWidth=1.5;dashed=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=13;fontStyle=1;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="30" y="85" width="290" height="790" as="geometry" />
+        </mxCell>
+
+        <mxCell id="client_user" value="사용자 브라우저 &amp; WebCam&#xa;MediaPipe 로컬 추론 (draft-web-v3)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3E;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.client;" vertex="1" parent="1">
+          <mxGeometry x="136" y="160" width="78" height="76" as="geometry" />
+        </mxCell>
+
+        <mxCell id="client_iot" value="AirPods / IMU 자세 센서&#xa;단절 시 WEBCAM_FALLBACK 전환" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#3F8624;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.iot_thing;" vertex="1" parent="1">
+          <mxGeometry x="136" y="340" width="78" height="78" as="geometry" />
+        </mxCell>
+
+        <mxCell id="client_calib" value="CommercialPostureEngine&#xa;• 초기 10초 개인 영점 조절 (Baseline)&#xa;• 3.0초 연속 노이즈 디바운스 필터&#xa;• 고개 숙임 / 앞쏠림 2갈래 분류&#xa;• 25분 뽀모도로 80% 바른 자세 챌린지" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;fontSize=11.5;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="500" width="250" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- 2. AWS Cloud & Seoul Region -->
+        <mxCell id="aws_cloud" value="AWS Cloud   Account: inha-capstone-20 (8425-4478-9367)" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=14;fontStyle=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_aws_cloud_alt;strokeColor=#232F3E;fillColor=#FFFFFF;verticalAlign=top;align=left;spacingLeft=30;fontColor=#232F3E;dashed=0;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="345" y="85" width="1045" height="790" as="geometry" />
+        </mxCell>
+
+        <mxCell id="aws_region" value="Asia Pacific (Seoul) · ap-northeast-2" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=13;fontStyle=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;strokeColor=#00A1C9;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#007E9E;dashed=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="365" y="120" width="1005" height="735" as="geometry" />
+        </mxCell>
+
+        <!-- 2-A. VPC Group (vpc-025b3aff747544b5f) -->
+        <mxCell id="vpc_group" value="Default VPC · vpc-025b3aff747544b5f" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=13;fontStyle=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_vpc2;strokeColor=#8C4FFF;fillColor=#FAF5FF;verticalAlign=top;align=left;spacingLeft=30;fontColor=#6B21A8;dashed=0;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="385" y="155" width="530" height="450" as="geometry" />
+        </mxCell>
+
+        <mxCell id="igw_icon" value="Internet Gateway" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=10;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.internet_gateway;" vertex="1" parent="1">
+          <mxGeometry x="366" y="218" width="42" height="42" as="geometry" />
+        </mxCell>
+
+        <!-- Public Subnet Group (subnet-060cf4d51b935ce02) -->
+        <mxCell id="subnet_group" value="Public Subnet · subnet-060cf4d51b935ce02 (Auto-assign Public IP: Enable)" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_security_group;strokeColor=#3F8624;fillColor=#F0FDF4;verticalAlign=top;align=left;spacingLeft=30;fontColor=#15803D;dashed=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="410" y="190" width="485" height="400" as="geometry" />
+        </mxCell>
+
+        <!-- Security Group Box (sg-0bda4d3e3bcd69304 / launch-wizard-16) -->
+        <mxCell id="sg_group" value="Security Group · sg-0bda4d3e3bcd69304 (launch-wizard-16) | Inbound: TCP 22, 80, 8000" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DD344C;strokeWidth=1.8;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontSize=11.5;fontStyle=1;fontColor=#B91C1C;" vertex="1" parent="1">
+          <mxGeometry x="425" y="222" width="455" height="352" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ec2_icon" value="Amazon EC2 (t3.medium · 2GB Swap)&#xa;inha-capstone-20-ecolephant-server&#xa;i-09b9fb2a1dae8a091 (3.34.188.42)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11.5;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;" vertex="1" parent="1">
+          <mxGeometry x="615" y="252" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ec2_stack" value="🐳 EC2 내부 Docker Compose &amp; AI Gateway 스택 (1,376MB / 2,048MB)&#xa;• Nginx (keepalive 16) + Flask Waitress (replicas: 2) 무중단 롤링 배포&#xa;• PostgreSQL 16: 제3정규화 · ANY(%s) N+1 제거(15→3회) · pool_size=8 · MVCC 락&#xa;• Redis 7: SET NX EX 따닥 멱등 락 · Lua 원자적 Rate Limiter(429) · 서킷 폴백&#xa;• AI Gateway: 10% 시맨틱 버킷 캐시 · Singleflight(50→1회) · 3단계 서킷브레이커&#xa;• Transactional Outbox (outbox_events) &amp; AIOps ErrorWatcher" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;strokeWidth=1.5;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="440" y="372" width="425" height="135" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ec2_role" value="⛑️ IAM Role (Zero-Secret): SafeInstanceProfileForUser-inha-capstone-20" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#EF4444;fontSize=11;fontStyle=1;fontColor=#B91C1C;" vertex="1" parent="1">
+          <mxGeometry x="440" y="520" width="425" height="34" as="geometry" />
+        </mxCell>
+
+        <!-- 2-B. Regional Serverless Services -->
+        <mxCell id="ddb_icon" value="Amazon DynamoDB&#xa;inha-capstone-20-ai-chat-history&#xa;PK user_id · SK created_at · TTL 7일(expires_at)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11.5;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.dynamodb;" vertex="1" parent="1">
+          <mxGeometry x="615" y="650" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s3_icon" value="Amazon S3 데이터레이크&#xa;inha-capstone-20-ecolephant&#xa;5분 Presigned URL · Hive 파티션" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#3F8624;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11.5;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" vertex="1" parent="1">
+          <mxGeometry x="430" y="720" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sqs_icon" value="Amazon SQS (Standard)&#xa;inha-capstone-20-posture-queue&#xa;Fencing Token · message_id 멱등" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11.5;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sqs;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="160" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dlq_icon" value="SQS Dead-Letter Queue&#xa;inha-capstone-20-posture-dlq&#xa;maxReceiveCount = 3" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#B0084D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11.5;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sqs;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="160" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sns_icon" value="Amazon SNS&#xa;inha-capstone-20-alert-topic&#xa;Filter: severity=CRITICAL" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11.5;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sns;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="340" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="apigw_icon" value="Amazon API Gateway&#xa;HTTP API (HTTPS)&#xa;*.execute-api.ap-northeast-2" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#A166FF;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11.5;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.api_gateway;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="500" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="lambda_icon" value="AWS Lambda (Python 3.12)&#xa;inha-capstone-20-ai-coach&#xa;Role: SafeRoleForUser-inha-capstone-20&#xa;실측 1.78ms / 33MB (캐시)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11.5;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda_function;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="720" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <!-- 3. External LLM Endpoint -->
+        <mxCell id="ext_llm_group" value="외부 LLM 엔드포인트 (NxtCloud 프록시 · 1인 한도 $10)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDFA;strokeColor=#01A88D;strokeWidth=1.5;dashed=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=12.5;fontStyle=1;fontColor=#0F766E;" vertex="1" parent="1">
+          <mxGeometry x="1410" y="85" width="220" height="790" as="geometry" />
+        </mxCell>
+
+        <mxCell id="bedrock_icon" value="Amazon Bedrock&#xa;bedrock.nxtcloud.kr/v1&#xa;단문 bedrock-haiku&#xa;심층 claude-sonnet-5&#xa;폴백 gpt-5.6-sol&#xa;실측 3,627ms · $0.0045/회" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11.5;fontStyle=1;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;" vertex="1" parent="1">
+          <mxGeometry x="1488" y="720" width="64" height="64" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e1" value="① 요약 지표 &amp; SSE 스트리밍" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1E293B;fontStyle=1;" edge="1" parent="1" source="client_user" target="ec2_icon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="② 5분 Presigned URL 업로드" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1E293B;fontStyle=1;" edge="1" parent="1" source="client_calib" target="s3_icon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="③ 챗봇 대화 (7일 TTL)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1E293B;fontStyle=1;" edge="1" parent="1" source="ec2_role" target="ddb_icon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="④ Outbox 릴레이" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1E293B;fontStyle=1;" edge="1" parent="1" source="ec2_stack" target="sqs_icon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="3회 실패 시 격리" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#E7157B;dashed=1;fontStyle=1;" edge="1" parent="1" source="sqs_icon" target="dlq_icon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="⑤ s3:ObjectCreated:*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1E293B;fontStyle=1;" edge="1" parent="1" source="s3_icon" target="lambda_icon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="⑥ HTTPS 트리거" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1E293B;fontStyle=1;" edge="1" parent="1" source="apigw_icon" target="lambda_icon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="⑦ 멀티 모델 라우팅 &amp; 가드레일" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1E293B;fontStyle=1;" edge="1" parent="1" source="lambda_icon" target="bedrock_icon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="⑧ 장애 RCA &amp; CRITICAL 필터링" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1E293B;fontStyle=1;" edge="1" parent="1" source="ec2_stack" target="sns_icon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

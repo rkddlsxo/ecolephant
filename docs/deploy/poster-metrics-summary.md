@@ -29,3 +29,11 @@ flowchart LR
 | **④ 실시간 통계 캐시 & 장애 우회** | 측정 중 반복 통계 조회(`include_active=true`) 부하 및 캐시 SPOF | 매 조회마다 DB 전체 재집계, 캐시 서버 장애 시 `500` 에러 위험 | **Redis `Cache-Aside`(5s TTL)** + 변경 시 **`Write-Invalidation`** + Redis 장애 시 원본 DB로 우회하는 **`Circuit Fallback`** | 캐시 히트 시 **DB 쿼리 0회**, Redis 다운 시에도 **API 에러율 0% (`200 OK` 유지)** |
 | **⑤ 비동기 배치 & 무손실 큐** | 30초 주기 `samples:batch` 동시 유입 시 동기 DB 적재 지연 | DB 저장 완료까지 HTTP 요청 대기, 워커 중단 시 배치 유실 위험 | **RabbitMQ Producer(`persistent=True`) + 동기 `Fallback`** + Consumer **`Manual ACK`(`prefetch=1`)** + 3회 실패 시 **`DLQ` 격리 후 `Replay`** | 브로커/DB 재시작 장애 주입 시에도 **측정 배치 데이터 유실 0건** |
 | **⑥ 저사양 클라우드(`t4g.small`) 메모리·배포** | `2GB RAM` 환경 OOM·스왑 쓰래싱 및 배포 직후 Cold Start | 무제한 컨테이너 메모리 및 기본 `swappiness=60`으로 인한 디스크 스왑 지연, 첫 요청 DB 연결 지연 | 컨테이너별 **`mem_limit` 총합 `1,376MB` 배분(OS 여유 `672MB` 확보)** + **`2GB Swap` & `vm.swappiness=10`** + 기동 시 **커넥션 풀 `Warm-up`** | 배포 직후 첫 요청 전 **풀 예열 완료(`pool=1`)**, `2GB` 한도 내 **OOM 0건** |
+| **⑦ AWS Lambda · Bedrock AI 게이트웨이** | `bedrock-claude-sonnet-5` 실호출 지연(`3.63초`) 및 1인 예산(`$10`) 조기 소진 위험 | 매 호출당 `3,627.93ms` · `$0.0045` 과금, 캐시 만료 시 동시 요청 중복 호출(`Cache Stampede`) | **`10%` 시맨틱 버킷 캐싱**(`draft-web-v3` 고개 숙임/앞쏠림 연동) + **`Singleflight`** 동시 병합 + **`Haiku/Sonnet/GPT-5.6-sol`** 폴백 + **`SSE`** 스트리밍 | 캐시 적중 시 **`3,627.93ms → 1.78ms` (99.95% 단축)**, 동시 50건 과금 **`$0.2250 → $0.0045` (98% 절감)** |
+
+---
+
+## 3. AWS 서울 리전(`ap-northeast-2`) 실구축 아키텍처 자료
+
+- 고화질 벡터 아키텍처 다이어그램 (VPC · Public Subnet · Security Group · EC2 · Serverless 7종): [ecolephant-aws-architecture.svg](ecolephant-aws-architecture.svg)
+- Draw.io 공식 AWS 아이콘 원본 편집 파일: [ecolephant-aws-architecture.drawio](ecolephant-aws-architecture.drawio)

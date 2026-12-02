@@ -1,0 +1,283 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1080" width="100%" height="100%" font-family="'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1E293B"/>
+    </marker>
+    <marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#E7157B"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#3F8624"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#01A88D"/>
+    </marker>
+  </defs>
+
+  <!-- White Canvas -->
+  <rect width="1640" height="1080" fill="#FFFFFF"/>
+
+  <!-- Top Title Header (Clean Style matching User's Image) -->
+  <text x="35" y="42" fill="#0F172A" font-size="26" font-weight="800">ecolephant</text>
+  <text x="192" y="41" fill="#475569" font-size="16" font-weight="600">AI 자세 코칭 서비스 · AWS Cloud &amp; VPC Architecture</text>
+  <text x="35" y="65" fill="#64748B" font-size="13">Account: 8425-4478-9367 (inha-capstone-20) · Seoul Region (ap-northeast-2) · 콘솔 실구축 리소스 ID 100% 반영</text>
+
+  <!-- ===================================================================== -->
+  <!-- 1. LEFT: Client · Privacy Boundary -->
+  <!-- ===================================================================== -->
+  <rect x="30" y="95" width="290" height="755" rx="4" fill="#FAFAFA" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <text x="50" y="123" fill="#334155" font-size="15" font-weight="700">👥 Client · Privacy Boundary</text>
+  <text x="50" y="143" fill="#64748B" font-size="11.5">원본 영상 · 관절점 · 원시 센서 외부 전송 0%</text>
+
+  <!-- Browser & WebCam -->
+  <rect x="135" y="190" width="80" height="62" rx="6" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+  <rect x="143" y="198" width="64" height="38" rx="2" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <path d="M 125 256 L 225 256" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+  <text x="175" y="280" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">사용자 브라우저 &amp; WebCam</text>
+  <text x="175" y="298" text-anchor="middle" fill="#64748B" font-size="11.5">MediaPipe 로컬 추론 (draft-web-v3)</text>
+
+  <!-- AirPods / IoT IMU Sensor -->
+  <rect x="145" y="345" width="60" height="60" rx="8" fill="#F0FDF4" stroke="#3F8624" stroke-width="2"/>
+  <text x="175" y="381" text-anchor="middle" fill="#3F8624" font-size="16" font-weight="800">IMU</text>
+  <text x="175" y="426" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">AirPods / IMU 자세 센서</text>
+  <text x="175" y="444" text-anchor="middle" fill="#64748B" font-size="11.5">단절 시 WEBCAM_FALLBACK 무중단 전환</text>
+
+  <!-- CommercialPostureEngine Box -->
+  <rect x="48" y="490" width="254" height="125" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="64" y="518" fill="#0F172A" font-size="13.5" font-weight="700">CommercialPostureEngine</text>
+  <text x="64" y="542" fill="#475569" font-size="11.5">• 초기 10초 개인 영점 조절 (Baseline)</text>
+  <text x="64" y="563" fill="#475569" font-size="11.5">• 3.0초 연속 노이즈 디바운스 필터</text>
+  <text x="64" y="584" fill="#475569" font-size="11.5">• 고개 숙임 / 고개 앞으로 쏠림 2갈래 분류</text>
+  <text x="64" y="604" fill="#15803D" font-size="11.5" font-weight="700">• 25분 뽀모도로 80% 바른 자세 챌린지</text>
+
+  <!-- ===================================================================== -->
+  <!-- 2. CENTER: AWS Cloud & Region -->
+  <!-- ===================================================================== -->
+  <rect x="345" y="80" width="1045" height="770" fill="#FFFFFF" stroke="#232F3E" stroke-width="2"/>
+  <rect x="345" y="80" width="42" height="28" fill="#232F3E"/>
+  <text x="366" y="99" text-anchor="middle" fill="#FF9900" font-size="12" font-weight="800">aws</text>
+  <text x="398" y="99" fill="#232F3E" font-size="14" font-weight="700">AWS Cloud</text>
+  <text x="482" y="99" fill="#64748B" font-size="12.5">Account: inha-capstone-20 (8425-4478-9367)</text>
+
+  <!-- Seoul Region Box -->
+  <rect x="362" y="114" width="1012" height="722" fill="none" stroke="#00A1C9" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <rect x="362" y="114" width="26" height="24" fill="#00A1C9"/>
+  <text x="375" y="131" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">⚑</text>
+  <text x="398" y="131" fill="#007E9E" font-size="13.5" font-weight="700">Asia Pacific (Seoul) · ap-northeast-2</text>
+
+  <!-- ===================================================================== -->
+  <!-- 2-A. VPC -> Public Subnet -> Security Group -> EC2 (NEWLY ADDED!) -->
+  <!-- ===================================================================== -->
+  <!-- VPC Box (Purple Border - Official AWS VPC Color #8C4FFF) -->
+  <rect x="380" y="148" width="525" height="445" rx="4" fill="#FAF5FF" fill-opacity="0.35" stroke="#8C4FFF" stroke-width="2"/>
+  <rect x="380" y="148" width="38" height="24" fill="#8C4FFF"/>
+  <text x="399" y="164" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">VPC</text>
+  <text x="426" y="165" fill="#6B21A8" font-size="13" font-weight="700">Default VPC · vpc-025b3aff747544b5f</text>
+
+  <!-- Internet Gateway badge on VPC border -->
+  <rect x="364" y="218" width="34" height="34" rx="4" fill="#8C4FFF"/>
+  <text x="381" y="239" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="800">IGW</text>
+  <text x="381" y="266" text-anchor="middle" fill="#6B21A8" font-size="10" font-weight="700">인터넷 게이트웨이</text>
+
+  <!-- Public Subnet Box (Green Border - Official AWS Public Subnet Color #3F8624) -->
+  <rect x="405" y="182" width="484" height="396" rx="4" fill="#F0FDF4" fill-opacity="0.45" stroke="#3F8624" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <rect x="405" y="182" width="26" height="22" fill="#3F8624"/>
+  <text x="418" y="197" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">🔒</text>
+  <text x="438" y="198" fill="#15803D" font-size="12.5" font-weight="700">Public Subnet · subnet-060cf4d51b935ce02</text>
+  <text x="720" y="198" fill="#166534" font-size="11">(Auto-assign Public IP: Enable)</text>
+
+  <!-- Security Group Box (Red/Orange Dashed Border - sg-0bda4d3e3bcd69304) -->
+  <rect x="422" y="214" width="450" height="350" rx="6" fill="#FFFFFF" stroke="#DD344C" stroke-width="1.8" stroke-dasharray="4,3"/>
+  <text x="436" y="233" fill="#B91C1C" font-size="12" font-weight="700">🛡️ Security Group: sg-0bda4d3e3bcd69304 (launch-wizard-16)</text>
+  <text x="436" y="250" fill="#64748B" font-size="11">Inbound 허용: TCP 22 (SSH) · TCP 80 (HTTP/Nginx) · TCP 8000 (API)</text>
+
+  <!-- Amazon EC2 Icon + Title -->
+  <rect x="615" y="262" width="58" height="58" rx="6" fill="#ED7100"/>
+  <rect x="627" y="274" width="34" height="34" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+  <text x="644" y="296" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">EC2</text>
+  <text x="644" y="338" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="800">Amazon EC2 (t3.medium · 2GB Swap)</text>
+  <text x="644" y="354" text-anchor="middle" fill="#64748B" font-size="11.5">inha-capstone-20-ecolephant-server · i-09b9fb2a1dae8a091</text>
+  <text x="644" y="369" text-anchor="middle" fill="#64748B" font-size="11">ec2-3-34-188-42.ap-northeast-2.compute.amazonaws.com</text>
+
+  <!-- Inside EC2: Docker Compose & AI Gateway Stack Box -->
+  <rect x="438" y="382" width="418" height="132" rx="6" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="452" y="403" fill="#B45309" font-size="12" font-weight="800">🐳 EC2 내부 Docker Compose 컨테이너 &amp; AI Gateway 스택 (1,376MB / 2,048MB)</text>
+  <text x="452" y="423" fill="#1E293B" font-size="11.5">• <tspan font-weight="700">Nginx (keepalive 16)</tspan> + <tspan font-weight="700">Flask Waitress (replicas: 2)</tspan> 무중단 롤링 배포</text>
+  <text x="452" y="442" fill="#1E293B" font-size="11.5">• <tspan font-weight="700" fill="#1D4ED8">PostgreSQL 16</tspan>: 제3정규화 · ANY(%s) N+1 제거(15→3회) · pool_size=8 · MVCC 낙관적 락</text>
+  <text x="452" y="461" fill="#1E293B" font-size="11.5">• <tspan font-weight="700" fill="#B91C1C">Redis 7</tspan>: SET NX EX 따닥 멱등 락 · Lua 원자적 Rate Limiter(429) · 서킷 폴백</text>
+  <text x="452" y="480" fill="#1E293B" font-size="11.5">• <tspan font-weight="700" fill="#0F766E">AI Gateway</tspan>: 10% 시맨틱 버킷 캐시 · <tspan font-weight="700">Singleflight(50→1회 병합)</tspan> · 3단계 서킷브레이커</text>
+  <text x="452" y="499" fill="#1E293B" font-size="11.5">• <tspan font-weight="700">Transactional Outbox</tspan> (outbox_events 원자적 기록) &amp; <tspan font-weight="700">AIOps ErrorWatcher</tspan></text>
+
+  <!-- IAM Role under EC2 -->
+  <rect x="438" y="523" width="418" height="32" rx="4" fill="#FEF2F2" stroke="#EF4444" stroke-width="1"/>
+  <text x="647" y="543" text-anchor="middle" fill="#B91C1C" font-size="11.5" font-weight="700">⛑️ IAM Role (Zero-Secret): SafeInstanceProfileForUser-inha-capstone-20</text>
+
+  <!-- ===================================================================== -->
+  <!-- 2-B. AWS Managed Serverless Services (Regional inside ap-northeast-2) -->
+  <!-- ===================================================================== -->
+  <!-- Amazon DynamoDB -->
+  <rect x="615" y="645" width="58" height="58" rx="6" fill="#C925D1"/>
+  <text x="644" y="680" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">DDB</text>
+  <text x="644" y="723" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">Amazon DynamoDB</text>
+  <text x="644" y="740" text-anchor="middle" fill="#64748B" font-size="11.5">inha-capstone-20-ai-chat-history</text>
+  <text x="644" y="756" text-anchor="middle" fill="#64748B" font-size="11">PK user_id · SK created_at · <tspan fill="#1D4ED8" font-weight="700">TTL 7일(expires_at)</tspan></text>
+
+  <!-- Amazon S3 Data Lake -->
+  <rect x="430" y="715" width="58" height="58" rx="6" fill="#3F8624"/>
+  <text x="459" y="750" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="800">S3</text>
+  <text x="459" y="793" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">Amazon S3 데이터레이크</text>
+  <text x="459" y="810" text-anchor="middle" fill="#64748B" font-size="11.5">inha-capstone-20-ecolephant</text>
+  <text x="459" y="826" text-anchor="middle" fill="#64748B" font-size="11">year=/month=/day= Hive 파티션</text>
+
+  <!-- Amazon SQS (Standard) -->
+  <rect x="1030" y="155" width="58" height="58" rx="6" fill="#E7157B"/>
+  <text x="1059" y="190" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">SQS</text>
+  <text x="1059" y="232" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">Amazon SQS (Standard)</text>
+  <text x="1059" y="248" text-anchor="middle" fill="#64748B" font-size="11.5">inha-capstone-20-posture-queue</text>
+  <text x="1059" y="264" text-anchor="middle" fill="#64748B" font-size="11">Fencing Token(sequence_version) · 멱등</text>
+
+  <!-- SQS Dead-Letter Queue -->
+  <rect x="1245" y="155" width="58" height="58" rx="6" fill="#E7157B"/>
+  <text x="1274" y="190" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">DLQ</text>
+  <text x="1274" y="232" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">SQS Dead-Letter Queue</text>
+  <text x="1274" y="248" text-anchor="middle" fill="#64748B" font-size="11.5">inha-capstone-20-posture-dlq</text>
+  <text x="1274" y="264" text-anchor="middle" fill="#BE185D" font-size="11" font-weight="700">maxReceiveCount = 3</text>
+
+  <!-- Amazon SNS -->
+  <rect x="1030" y="340" width="58" height="58" rx="6" fill="#E7157B"/>
+  <text x="1059" y="375" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">SNS</text>
+  <text x="1059" y="416" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">Amazon SNS</text>
+  <text x="1059" y="432" text-anchor="middle" fill="#64748B" font-size="11.5">inha-capstone-20-alert-topic</text>
+  <text x="1059" y="448" text-anchor="middle" fill="#BE185D" font-size="11" font-weight="700">Filter: severity=CRITICAL</text>
+
+  <!-- Operator Email Alert -->
+  <rect x="1250" y="352" width="48" height="34" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+  <path d="M 1250 352 L 1274 372 L 1298 352" fill="none" stroke="#334155" stroke-width="2"/>
+  <text x="1274" y="416" text-anchor="middle" fill="#0F172A" font-size="13" font-weight="700">운영자 긴급 알림</text>
+  <text x="1274" y="432" text-anchor="middle" fill="#64748B" font-size="11.5">이메일 구독</text>
+
+  <!-- Amazon API Gateway -->
+  <rect x="1030" y="495" width="58" height="58" rx="6" fill="#A166FF"/>
+  <text x="1059" y="529" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="800">&lt;/&gt;</text>
+  <text x="1059" y="572" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">Amazon API Gateway</text>
+  <text x="1059" y="588" text-anchor="middle" fill="#64748B" font-size="11.5">HTTP API (공식 신뢰 HTTPS)</text>
+  <text x="1059" y="604" text-anchor="middle" fill="#64748B" font-size="11">*.execute-api.ap-northeast-2</text>
+
+  <!-- AWS Lambda -->
+  <rect x="1030" y="715" width="58" height="58" rx="6" fill="#ED7100"/>
+  <text x="1059" y="752" text-anchor="middle" fill="#FFFFFF" font-size="24" font-weight="800">λ</text>
+  <text x="1059" y="792" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">AWS Lambda (Python 3.12)</text>
+  <text x="1059" y="808" text-anchor="middle" fill="#64748B" font-size="11.5">inha-capstone-20-ai-coach · 실측 1.78ms / 33MB</text>
+  <text x="1059" y="824" text-anchor="middle" fill="#B91C1C" font-size="11" font-weight="700">⛑️ Role: SafeRoleForUser-inha-capstone-20</text>
+
+  <!-- ===================================================================== -->
+  <!-- 3. RIGHT: External LLM Endpoint (NxtCloud Proxy) -->
+  <!-- ===================================================================== -->
+  <rect x="1410" y="95" width="205" height="755" rx="4" fill="#F0FDFA" fill-opacity="0.4" stroke="#01A88D" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <text x="1428" y="123" fill="#0F766E" font-size="14" font-weight="700">외부 LLM 엔드포인트</text>
+  <text x="1428" y="142" fill="#64748B" font-size="11.5">NxtCloud 프록시 (1인 한도 $10)</text>
+  <text x="1428" y="158" fill="#0F766E" font-size="11">bedrock.nxtcloud.kr/v1</text>
+
+  <rect x="1483" y="715" width="58" height="58" rx="6" fill="#01A88D"/>
+  <text x="1512" y="750" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="800">AI</text>
+  <text x="1512" y="792" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">Amazon Bedrock</text>
+  <text x="1512" y="808" text-anchor="middle" fill="#475569" font-size="11">단문 bedrock-haiku</text>
+  <text x="1512" y="823" text-anchor="middle" fill="#475569" font-size="11">심층 claude-sonnet-5</text>
+  <text x="1512" y="838" text-anchor="middle" fill="#475569" font-size="11">폴백 gpt-5.6-sol</text>
+  <text x="1512" y="854" text-anchor="middle" fill="#0F766E" font-size="11" font-weight="700">실측 3,627ms · $0.0045/회</text>
+
+  <!-- ===================================================================== -->
+  <!-- 4. Connectors & Numbered Badges (① ~ ⑧) -->
+  <!-- ===================================================================== -->
+  <!-- ① Client -> IGW -> EC2 -->
+  <path d="M 215 235 L 364 235" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+  <path d="M 398 235 L 550 235 L 550 290 L 615 290" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+  <circle cx="290" cy="235" r="13" fill="#0F172A"/>
+  <text x="290" y="240" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">1</text>
+
+  <!-- ② Client -> S3 Presigned URL -->
+  <path d="M 302 555 L 332 555 L 332 744 L 430 744" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+  <circle cx="332" cy="645" r="13" fill="#0F172A"/>
+  <text x="332" y="650" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">2</text>
+
+  <!-- ③ EC2 -> DynamoDB -->
+  <path d="M 644 555 L 644 645" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+  <circle cx="644" cy="608" r="13" fill="#0F172A"/>
+  <text x="644" y="613" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">3</text>
+
+  <!-- ④ EC2 -> SQS -> DLQ -->
+  <path d="M 856 410 L 945 410 L 945 184 L 1030 184" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+  <circle cx="945" cy="285" r="13" fill="#0F172A"/>
+  <text x="945" y="290" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">4</text>
+  <path d="M 1088 184 L 1245 184" stroke="#E7157B" stroke-width="2" stroke-dasharray="5,4" fill="none" marker-end="url(#arr-pink)"/>
+  <text x="1166" y="174" text-anchor="middle" fill="#BE185D" font-size="11" font-weight="700">3회 실패 시 격리</text>
+
+  <!-- ⑤ S3 -> Lambda -->
+  <path d="M 488 744 L 1030 744" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+  <circle cx="805" cy="744" r="13" fill="#0F172A"/>
+  <text x="805" y="749" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">5</text>
+
+  <!-- ⑥ EC2 -> API Gateway -> Lambda -->
+  <path d="M 856 470 L 945 470 L 945 524 L 1030 524" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+  <path d="M 1059 612 L 1059 715" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+  <circle cx="1059" cy="660" r="13" fill="#0F172A"/>
+  <text x="1059" y="665" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">6</text>
+
+  <!-- ⑦ Lambda -> Bedrock -->
+  <path d="M 1088 744 L 1483 744" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+  <circle cx="1320" cy="744" r="13" fill="#0F172A"/>
+  <text x="1320" y="749" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">7</text>
+
+  <!-- ⑧ EC2 -> SNS -> Email -->
+  <path d="M 856 440 L 975 440 L 975 369 L 1030 369" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+  <circle cx="975" cy="369" r="13" fill="#0F172A"/>
+  <text x="975" y="374" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">8</text>
+  <path d="M 1088 369 L 1246 369" stroke="#1E293B" stroke-width="2" fill="none" marker-end="url(#arr-dark)"/>
+
+  <!-- ===================================================================== -->
+  <!-- 5. BOTTOM: Numbered Flow Legend (① ~ ⑧) -->
+  <!-- ===================================================================== -->
+  <line x1="30" y1="875" x2="1615" y2="875" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Column 1 (1, 3, 5, 7) -->
+  <circle cx="45" cy="903" r="11" fill="#0F172A"/>
+  <text x="45" y="907" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">1</text>
+  <text x="65" y="902" fill="#0F172A" font-size="12.5" font-weight="700">요약 지표 전송 &amp; SSE 스트리밍 (VPC → Public Subnet → SG → EC2)</text>
+  <text x="65" y="920" fill="#475569" font-size="11.5">브라우저는 MediaPipe 로컬 추론 요약만 보내고, EC2(Nginx·Flask·PostgreSQL 16·Redis 7)에서 처리 후 SSE로 코칭을 스트리밍한다.</text>
+
+  <circle cx="45" cy="950" r="11" fill="#0F172A"/>
+  <text x="45" y="954" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">3</text>
+  <text x="65" y="949" fill="#0F172A" font-size="12.5" font-weight="700">챗봇 대화 저장 (Polyglot NoSQL)</text>
+  <text x="65" y="967" fill="#475569" font-size="11.5">AI 코치 멀티턴 대화 이력은 DynamoDB에 저장되고 expires_at(TTL) 설정으로 7일 뒤 무과금 자동 소각된다.</text>
+
+  <circle cx="45" cy="997" r="11" fill="#0F172A"/>
+  <text x="45" y="1001" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">5</text>
+  <text x="65" y="996" fill="#0F172A" font-size="12.5" font-weight="700">s3:ObjectCreated:* 무인 트리거</text>
+  <text x="65" y="1014" fill="#475569" font-size="11.5">S3에 완료 세션 아카이브가 적재되면 S3 이벤트 알림이 백엔드 개입 없이 AI 코치 Lambda를 자동 실행한다.</text>
+
+  <circle cx="45" cy="1044" r="11" fill="#0F172A"/>
+  <text x="45" y="1048" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">7</text>
+  <text x="65" y="1043" fill="#0F172A" font-size="12.5" font-weight="700">멀티 모델 라우팅 · 10% 버킷 캐싱 · Singleflight &amp; 가드레일</text>
+  <text x="65" y="1061" fill="#475569" font-size="11.5">캐시 히트 시 1.78ms($0)에 즉시 반환하고, 캐시 미스 시에만 대표 1건(Singleflight)이 Bedrock(Haiku/Sonnet-5/GPT-5.6-sol)을 호출한다.</text>
+
+  <!-- Column 2 (2, 4, 6, 8) -->
+  <circle cx="860" cy="903" r="11" fill="#0F172A"/>
+  <text x="860" y="907" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">2</text>
+  <text x="880" y="902" fill="#0F172A" font-size="12.5" font-weight="700">Presigned URL 직행 업로드</text>
+  <text x="880" y="920" fill="#475569" font-size="11.5">5분(300s) 만료 일회용 Presigned URL로 클라이언트가 S3에 직접 업로드하여 EC2 메모리와 대역폭을 쓰지 않는다.</text>
+
+  <circle cx="860" cy="950" r="11" fill="#0F172A"/>
+  <text x="860" y="954" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">4</text>
+  <text x="880" y="949" fill="#0F172A" font-size="12.5" font-weight="700">Transactional Outbox 릴레이 &amp; Fencing Token</text>
+  <text x="880" y="967" fill="#475569" font-size="11.5">DB 트랜잭션 내 outbox_events 기록 후 SQS로 발행하고, sequence_version 펜싱 토큰으로 순서 역전 및 중복을 차단한다(3회 실패 시 DLQ).</text>
+
+  <circle cx="860" cy="997" r="11" fill="#0F172A"/>
+  <text x="860" y="1001" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">6</text>
+  <text x="880" y="996" fill="#0F172A" font-size="12.5" font-weight="700">API Gateway 공식 신뢰 HTTPS 트리거</text>
+  <text x="880" y="1014" fill="#475569" font-size="11.5">Route53/ACM 없이도 AWS 관리형 HTTPS 엔드포인트(*.execute-api.ap-northeast-2)를 통해 Lambda AI 코치를 호출한다.</text>
+
+  <circle cx="860" cy="1044" r="11" fill="#0F172A"/>
+  <text x="860" y="1048" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">8</text>
+  <text x="880" y="1043" fill="#0F172A" font-size="12.5" font-weight="700">AIOps 장애 자동 RCA &amp; CRITICAL 필터링</text>
+  <text x="880" y="1061" fill="#475569" font-size="11.5">백엔드 ErrorWatcher가 4대 클라우드 장애의 원인·복구 런북을 SNS로 발행하고, severity=CRITICAL만 운영자 이메일로 즉시 푸시한다.</text>
+</svg>
