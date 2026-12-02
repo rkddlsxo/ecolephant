@@ -666,6 +666,26 @@ p {
 .history-sessions-actions .button {
   gap: 6px;
 }
+/* 사용자 측정 제목 줄 오른쪽 끝: '측정 방식 [드롭다운]'을 한 줄로 (AirPods 도우미 개발 플래그일 때만) */
+.measure-mode-select {
+  margin-left: auto;
+}
+.measure-mode-select .select {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.measure-mode-select .select-label {
+  white-space: nowrap;
+}
+.measure-mode-select .select-trigger {
+  width: 160px;
+}
+.measure-mode-select .select-list {
+  left: auto;
+  width: 160px;
+}
 .history-page .service-filters .select {
   min-width: 160px;
 }
