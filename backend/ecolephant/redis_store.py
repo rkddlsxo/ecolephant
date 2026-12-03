@@ -1,3 +1,5 @@
+from collections import deque
+import hashlib
 import json
 import time
 
@@ -121,6 +123,40 @@ class RedisCoordinator:
         except Exception:
             return False
         return True
+
+
+class GuestTokenRateLimiter:
+    """[PR #39 한계 보완: 게스트 기기 토큰별 Sliding Window Rate Limiter]
+    - 고정 윈도우(Fixed Window)는 00:59에 한도 전체, 01:00에 한도 전체를 보내는 '경계 폭주(Boundary Burst)'에 취약합니다.
+    - 외부 Redis가 없는 EC2 최소 배포(compose.ec2.yml)에서도 동작하도록, 기기 토큰의 SHA-256 해시별로
+      최근 window_seconds 동안의 요청 시각(deque)을 추적해 한도 초과 시 429 에러로 즉시 차단합니다.
+    """
+
+    def __init__(self, limit=30, window_seconds=60.0, clock=time.monotonic):
+        self.limit = int(limit)
+        self.window_seconds = float(window_seconds)
+        self._clock = clock
+        self._buckets = {}
+
+    @staticmethod
+    def hash_guest_subject(raw_token):
+        """토큰 원문은 메모리에 남기지 않고 auth.py와 동일하게 SHA-256 앞 32자리 해시만 키로 사용합니다."""
+        return "guest-" + hashlib.sha256(str(raw_token).encode("utf-8")).hexdigest()[:32]
+
+    def check_and_record(self, raw_token):
+        """최근 window_seconds 내 요청 횟수가 limit 이상이면 429 ApiError를 발생시키고, 아니면 현재 시각을 기록합니다."""
+        subject = self.hash_guest_subject(raw_token)
+        now = float(self._clock())
+        window_start = now - self.window_seconds
+        timestamps = self._buckets.setdefault(subject, deque())
+
+        while timestamps and timestamps[0] <= window_start:
+            timestamps.popleft()
+        if len(timestamps) >= self.limit:
+            raise ApiError(429,"guest_rate_limit_exceeded","게스트 요청 한도를 초과했습니다.")
+        timestamps.append(now)
+        return True
+
 
         
 

@@ -3,7 +3,12 @@ from pathlib import Path
 import unittest
 
 from backend.ecolephant.errors import ApiError
-from backend.ecolephant.redis_store import InMemoryRedisStub, RATE_LIMIT_LUA_SCRIPT, RedisCoordinator
+from backend.ecolephant.redis_store import (
+    GuestTokenRateLimiter,
+    InMemoryRedisStub,
+    RATE_LIMIT_LUA_SCRIPT,
+    RedisCoordinator,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -113,6 +118,34 @@ class RedisDay5IdempotencyLockTest(unittest.TestCase):
         self.assertIsNone(coord.get_cached_statistics("user-1", "include_active=true"))
         self.assertFalse(coord.set_cached_statistics("user-1", {"good_ratio": 0.9}, "include_active=true"))
         self.assertFalse(coord.invalidate_statistics("user-1", "include_active=true"))
+
+    def test_guest_sliding_window_rate_limiter_blocks_burst_and_never_stores_raw_token(self):
+        """[PR #39 한계 보완 검증] 게스트 기기 토큰별 슬라이딩 윈도우 리미터는 원문 토큰을 저장하지 않고, 한도 초과 폭주를 429로 차단하며 시간 경과 시 복구해야 합니다."""
+        clock = FakeClock(now=100.0)
+        limiter = GuestTokenRateLimiter(limit=3, window_seconds=60.0, clock=clock)
+        raw_token = "guest-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
+        # 1) 허용 케이스: 60초 윈도우 내 3회 요청(t=100, 110, 150)은 모두 통과
+        self.assertTrue(limiter.check_and_record(raw_token))
+        clock.advance(10.0)
+        self.assertTrue(limiter.check_and_record(raw_token))
+        clock.advance(40.0)
+        self.assertTrue(limiter.check_and_record(raw_token))
+
+        # 2) 보안 검증: 내부 버킷 키에는 토큰 원문이 절대 저장되지 않고 해시 키('guest-<32hex>')만 존재해야 함
+        self.assertNotIn(raw_token, limiter._buckets)
+        self.assertTrue(all(key.startswith("guest-") and len(key) == 38 for key in limiter._buckets))
+
+        # 3) 거부 케이스 (Negative Test): t=155(첫 요청으로부터 55초 경과)에 4번째 요청 -> 429 차단!
+        clock.advance(5.0)
+        with self.assertRaises(ApiError) as ctx:
+            limiter.check_and_record(raw_token)
+        self.assertEqual(ctx.exception.status, 429)
+        self.assertEqual(ctx.exception.code, "guest_rate_limit_exceeded")
+
+        # 4) 슬라이딩 윈도우 복구 검증: t=161(t=100 첫 요청이 60초 밖으로 밀려남) -> 1칸 비워져 다시 통과!
+        clock.advance(6.0)
+        self.assertTrue(limiter.check_and_record(raw_token))
 
 
 if __name__ == "__main__":
