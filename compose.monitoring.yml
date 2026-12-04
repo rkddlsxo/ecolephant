@@ -25,6 +25,15 @@ services:
       - ./deploy/monitoring/loki-config.yml:/etc/loki/local-config.yaml:ro
       - loki-data:/loki
 
+  # Docker Engine API(/var/run/docker.sock)로 컨테이너별 CPU·메모리를 표준 cAdvisor 지표명으로 노출
+  # (Windows Docker Desktop WSL2 · macOS · Linux EC2 모두 동일하게 동작, privileged 권한 불필요)
+  docker-stats-exporter:
+    image: python:3.12-slim
+    command: ["python", "/exporter/docker_stats_exporter.py"]
+    volumes:
+      - ./deploy/monitoring/docker_stats_exporter.py:/exporter/docker_stats_exporter.py:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
   alloy:
     image: grafana/alloy:v1.7.1
     command:
@@ -42,6 +51,7 @@ services:
     depends_on:
       - prometheus
       - loki
+      - docker-stats-exporter
 
 #시각화 대시보드 웹 ui grafana 서비스
   grafana:

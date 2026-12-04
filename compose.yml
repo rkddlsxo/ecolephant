@@ -1,6 +1,9 @@
 services:
   dynamodb:
     image: amazon/dynamodb-local:2.6.1
+    # Docker named volume(dynamodb-data)는 최초 생성 시 root 소유(755)로 마운트되므로,
+    # non-root(dynamodblocal) 권한 충돌(SQLiteException: [14] unable to open database file)을 방지하기 위해 root로 실행합니다.
+    user: root
     command: -jar DynamoDBLocal.jar -sharedDb -dbPath /home/dynamodblocal/data -disableTelemetry
     ports:
       - "127.0.0.1:8000:8000"

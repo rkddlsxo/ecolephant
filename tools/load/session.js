@@ -47,9 +47,10 @@ function buildHeaders(idempotencyKey) {
   return headers;
 }
 
-//백엔드 openapi 
+//백엔드 openapi
 function makeSample(seq, angleDeg) {
   const high = angleDeg >= 30;
+  const caution = !high && angleDeg >= 15;
   return {
     seq: seq,
     elapsed_start_ms: (seq - 1) * 1000,
@@ -61,8 +62,8 @@ function makeSample(seq, angleDeg) {
     head_flexion_deg: null,
     //가상 사용자 1명의 전체 행동 흐름
     display_angle_deg: angleDeg,
-    posture_level: high ? 'high' : 'normal',
-    reason_code: high ? 'forward_shift' : 'within_range',
+    posture_level: high ? 'high' : caution ? 'caution' : 'normal',
+    reason_code: high ? 'forward_shift' : caution ? 'mixed_caution' : 'within_range',
     confidence: 'single_sensor',
   };
 }
@@ -159,20 +160,17 @@ export default function () {
     'session completed 200': (r) => r.status === 200,
   });
 
-  const timelineRes = http.get(
-    `${BASE_URL}/api/v1/sessions/${sessionId}/timeline`,
-    { headers: buildHeaders() },
-  );
+  const timelineRes = http.get(`${BASE_URL}/api/v1/sessions/${sessionId}/timeline`, {
+    headers: buildHeaders(),
+  });
   check(timelineRes, {
     'timeline 200': (r) => r.status === 200,
   });
 
   // 프론트엔드(PR #10)의 세션 삭제 흐름을 검증하고 부하 테스트 후 더미 데이터가 쌓이지 않도록 정리합니다.
-  const deleteRes = http.del(
-    `${BASE_URL}/api/v1/sessions/${sessionId}`,
-    null,
-    { headers: buildHeaders() },
-  );
+  const deleteRes = http.del(`${BASE_URL}/api/v1/sessions/${sessionId}`, null, {
+    headers: buildHeaders(),
+  });
   check(deleteRes, {
     'session deleted 204': (r) => r.status === 204,
   });
