@@ -7,6 +7,7 @@ import { useWebcam } from '../camera/useWebcam';
 import { cameraPipeline, useCameraPipeline } from './camera-pipeline';
 import { GuideSilhouette } from './GuideSilhouette';
 import { levelLabel, postureLabel } from './labels';
+import { TurtleFilter } from './TurtleFilter';
 
 /**
  * The posture view of the "자세 확인" tab, one layout before and during a measurement: the user's
@@ -106,7 +107,7 @@ interface Layout {
   angle?: number | null;
   /** Under the bars: what they mean now, and the next step. */
   footer: ReactNode;
-  /** Drawn over the picture while measuring. */
+  /** Drawn over the picture (the turtle filter while measuring). */
   overlay?: ReactNode;
 }
 
@@ -246,6 +247,7 @@ export function LiveCamera() {
         drop={latest?.camera_drop_change ?? null}
         noseDrop={latest?.camera_nose_drop_change ?? null}
         angle={latest?.display_angle_deg}
+        overlay={<TurtleFilter videoRef={camera.videoRef} />}
         footer={
           <>
             <p>{barNote}</p>

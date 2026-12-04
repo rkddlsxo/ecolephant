@@ -6,6 +6,7 @@ import { formatDuration } from '../../components/ui';
 import { useMeasurement, type Phase } from '../../state/measurement';
 import { useLiveCamera } from '../camera/background-camera';
 import { levelLabel, postureLabel } from './labels';
+import { TurtleFilter } from './TurtleFilter';
 
 /**
  * Mini window while measuring (Document Picture-in-Picture, Chrome and Edge), like the small
@@ -139,6 +140,7 @@ function MiniWindowView() {
       aria-live="polite"
     >
       <video ref={video} className="mini-window-camera" muted playsInline aria-hidden="true" />
+      {cameraOn && <TurtleFilter videoRef={video} />}
       {!cameraOn && <p className="mini-window-off">카메라가 꺼져 있어요</p>}
       {alert && (
         <p className="mini-window-alert">

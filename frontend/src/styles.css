@@ -2327,3 +2327,71 @@ body:has(.mini-window-root) {
 .live-camera-status.level-normal {
   background: rgb(21 128 61 / 0.8);
 }
+
+/* 거북이 필터: 1차 자세 알림부터 나쁜 자세인 동안 내 머리 위에 앉는 거북이. 고개를 들면 사라짐 */
+.turtle-filter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: turtle-filter-in 0.3s ease-out;
+}
+.turtle-filter.mirrored {
+  transform: scaleX(-1);
+}
+.turtle-filter-body {
+  transition: transform 0.15s linear;
+}
+.turtle-filter .turtle-shell {
+  fill: #4c8b3f;
+  stroke: #1f3d1c;
+  stroke-width: 4;
+}
+.turtle-filter .turtle-plate {
+  fill: #6fb05a;
+  stroke: #1f3d1c;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.turtle-filter .turtle-rim {
+  stroke: #1f3d1c;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.turtle-filter .turtle-skin {
+  fill: #a5d47a;
+  stroke: #1f3d1c;
+  stroke-width: 3;
+}
+.turtle-filter .turtle-eye {
+  fill: #1f3d1c;
+}
+.turtle-filter .turtle-eye-white {
+  fill: white;
+  stroke: #1f3d1c;
+  stroke-width: 2;
+}
+.turtle-filter .turtle-cheek {
+  fill: #f2a7a0;
+  opacity: 0.8;
+}
+.turtle-filter .turtle-smile {
+  fill: none;
+  stroke: #1f3d1c;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+@keyframes turtle-filter-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turtle-filter {
+    animation: none;
+  }
+  .turtle-filter-body {
+    transition: none;
+  }
+}
