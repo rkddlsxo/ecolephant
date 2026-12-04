@@ -29,8 +29,8 @@ describe('stretching guide', () => {
     const onClose = vi.fn();
     render(<StretchGuide recommendation={recommendation} onClose={onClose} />);
 
-    expect(screen.getByRole('heading', { name: /목 뒤 늘이기/ })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /목 뒤 늘이기/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /가슴 열고 날개뼈 모으기/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /가슴 열고 날개뼈 모으기/ })).toBeInTheDocument();
     expect(screen.getByText('이 자세를 따라 해 보세요')).toBeInTheDocument();
     expect(screen.getByText(recommendation.caution)).toBeInTheDocument();
     expect(screen.getByText(/카메라가 꺼져 있어도/)).toBeInTheDocument();
@@ -40,16 +40,16 @@ describe('stretching guide', () => {
   });
 
   it('counts the hold and rest, then reports a completed attempt', () => {
-    const recommendation = recommendStretch('chin_forward')!; // chin tuck: 5 s × 5
+    const recommendation = recommendStretch('chin_forward')!; // chin tuck: 5 s × 4
     const onClose = vi.fn();
     render(<StretchGuide recommendation={recommendation} onClose={onClose} />);
     fireEvent.click(screen.getByRole('button', { name: '시작' }));
 
     advance(1000);
     expect(screen.getByRole('timer')).toHaveTextContent('4초');
-    expect(screen.getByRole('timer')).toHaveTextContent('유지 중 · 1/5회');
+    expect(screen.getByRole('timer')).toHaveTextContent('유지 중 · 1/4회');
     advance(4500);
-    expect(screen.getByRole('timer')).toHaveTextContent('쉬는 중 · 다음 2/5회');
+    expect(screen.getByRole('timer')).toHaveTextContent('쉬는 중 · 다음 2/4회');
 
     advance(40_000);
     expect(screen.getByRole('timer')).toHaveTextContent('다 했어요');
@@ -64,7 +64,7 @@ describe('stretching guide', () => {
     advance(7250);
     fireEvent.click(screen.getByRole('button', { name: '그만하기' }));
     expect(onClose).toHaveBeenCalledWith({
-      id: 'neck_back_stretch',
+      id: 'chest_opener',
       completed: false,
       heldSeconds: 7,
     });

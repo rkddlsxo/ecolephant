@@ -44,10 +44,28 @@ export type {
 } from './camera-window';
 export { calibrationTips, defaultGuide, guideFit, guideLabel } from './guide-fit';
 export type { GuideFit, GuideIssue, GuideShape } from './guide-fit';
-export { recommendStretch, stretchCaution, stretches, stretchesForType } from './stretching';
+export {
+  chooseHourlyRoutine,
+  hourlyReason,
+  hourlyRoutineRule,
+  postureTime,
+  recommendStretch,
+  routines,
+  routineSeconds,
+  routineTiming,
+  stretchCaution,
+  stretches,
+  stretchesForType,
+} from './stretching';
 export { displayPostureLabel, displayPostureType } from './posture-display';
 export type { DisplayPostureType } from './posture-display';
 export type {
+  HourlyReason,
+  HourlyRoutine,
+  PostureTime,
+  RoutineId,
+  RoutineItem,
+  RoutineStep,
   Stretch,
   StretchAttempt,
   StretchHistory,
