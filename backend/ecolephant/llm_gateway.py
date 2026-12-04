@@ -30,22 +30,21 @@ def enforce_output_guardrail(llm_text):
 
 
 def normalize_v3_posture_issue(posture_type="chin_forward"):
-    """[ai/src/posture-display.ts & draft-web-v3 연동]
-    ML 모듈(draft-web-v3)의 2갈래 표시 규칙과 동일하게:
-    - 'head_down' 또는 'combined' -> 'head_down' ('고개 숙임': 목 뒤 늘이기·가슴 펴기 + 화면 높이 안내)
-    - 'chin_forward' (또는 'forward_head') -> 'chin_forward' ('고개 앞으로 쏠림': 턱 당기기)
-    로 정규화하여 프론트/AI 모듈과 백엔드 LLM 캐시 키·코칭 문구를 100% 일치시킵니다.
-    """
+    """draft-web-v3의 자세 표시 유형과 ai/src/stretching.ts의 동작 안내를 따릅니다."""
+    common_tip = "공통 루틴의 목 반원 돌리기는 턱을 살짝 내리고 앞쪽 반원만 천천히 왕복해요."
     if posture_type in {"head_down", "combined"}:
         return {
             "display_type": "head_down",
             "label": "고개 숙임",
-            "stretch": "목 뒤 늘이기·가슴 펴기 (화면을 눈높이까지 올리면 고개를 덜 숙이게 돼요.)",
+            "stretch": (
+                "가슴 열고 날개뼈 모으기와 목 옆·대각선 스트레칭을 해요. "
+                f"화면을 눈높이까지 올리면 고개를 덜 숙이게 돼요. {common_tip}"
+            ),
         }
     return {
         "display_type": "chin_forward",
         "label": "고개 앞으로 쏠림",
-        "stretch": "턱 당기기 (고개를 숙이지 않고 턱을 뒤로 밀어 5초간 유지해요.)",
+        "stretch": f"턱 당기기 (고개를 숙이지 않고 턱을 뒤로 밀어 5초간 유지해요.) {common_tip}",
     }
 
 
