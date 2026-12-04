@@ -2056,3 +2056,105 @@ p {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 미니 창 (Document Picture-in-Picture): 내 카메라 + 아래 상태 줄, 알림이 오면 테두리 */
+.mini-window-root {
+  height: 100vh;
+}
+body:has(.mini-window-root) {
+  margin: 0;
+  background: var(--color-ink);
+}
+.mini-window {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-ink);
+  color: white;
+  font-size: 13px;
+}
+.mini-window-camera {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.mini-window-off {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: var(--color-line);
+}
+.mini-window-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgb(0 0 0 / 0.55);
+}
+.mini-window-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+.mini-window-dot.level-normal {
+  background: #22c55e;
+}
+.mini-window-dot.level-caution {
+  background: #f59e0b;
+}
+.mini-window-dot.level-high {
+  background: #ef4444;
+}
+.mini-window-status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mini-window-time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.mini-window-alert {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  background: rgb(0 0 0 / 0.65);
+  line-height: 1.4;
+}
+/* 알림 테두리: 1차 주황·2차 빨강, 밝기 변화는 초당 1.6회(광과민성 기준 3회 미만) */
+.mini-window.is-alert::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 6px solid #f59e0b;
+  pointer-events: none;
+  animation: mini-window-blink 1.25s steps(2, jump-none) infinite;
+}
+.mini-window.is-alert.stage-2::after {
+  border-color: #ef4444;
+}
+@keyframes mini-window-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mini-window.is-alert::after {
+    animation: none;
+  }
+}

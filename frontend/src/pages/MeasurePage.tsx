@@ -2,11 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   alertMessage,
-  displayPostureLabel,
-  displayPostureType,
   policy,
   recommendStretch,
-  type Level,
   type Mode,
   type StretchAttempt,
   type StretchRecommendation,
@@ -33,21 +30,13 @@ import { useMeasurement } from '../state/measurement';
 import { usePreferences } from '../state/preferences';
 import { StretchGuide } from '../features/stretching/StretchGuide';
 import { useStretchHistory } from '../features/stretching/timer';
-
-const levelLabel: Record<Level, string> = {
-  normal: '정상',
-  caution: '주의',
-  high: '높음',
-  unknown: '판단 불가',
-};
-/**
- * Shown posture type (2026-11-28, ai/src/posture-display.ts): "고개 숙임" when the head drop
- * reached caution (stored head_down or combined), "고개 앞으로 쏠림" when only the forward part did.
- */
-const postureLabel = (type: Parameters<typeof displayPostureType>[0]) => {
-  const shown = displayPostureType(type);
-  return shown ? ` · ${displayPostureLabel[shown]}` : '';
-};
+import { levelLabel, postureLabel } from '../features/measurement/labels';
+import {
+  closeMiniWindow,
+  miniWindowSupported,
+  openMiniWindow,
+  useMiniWindow,
+} from '../features/measurement/MiniWindow';
 
 const changeThresholds = policy.camera_change_thresholds;
 const signed = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(3)}`;
@@ -65,6 +54,7 @@ export function MeasurePage() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [selectedMode, setSelectedMode] = useState<Mode>('webcam');
   const [stretch, setStretch] = useState<StretchRecommendation | null>(null);
+  const miniOpen = useMiniWindow((value) => value.open);
   const pausedForStretch = useRef(false);
   const stretchAttempts = useStretchHistory((value) => value.attempts);
   const addStretchAttempt = useStretchHistory((value) => value.add);
@@ -364,6 +354,14 @@ export function MeasurePage() {
                 <History size={16} aria-hidden="true" />
                 저장된 기록 보러가기
               </Link>
+            )}
+            {running && camera && miniWindowSupported() && (
+              <Button
+                variant="ghost"
+                onClick={() => (miniOpen ? closeMiniWindow() : void openMiniWindow())}
+              >
+                {miniOpen ? '미니 카메라 닫기' : '미니 카메라'}
+              </Button>
             )}
             <Button variant="ghost" className="measure-mute" onClick={() => setMuted(!muted)}>
               {muted ? (
