@@ -1,46 +1,41 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  displayPostureLabel,
-  displayPostureType,
+  alertMessage,
   policy,
-  type Level,
+  recommendStretch,
   type Mode,
+  type StretchAttempt,
+  type StretchRecommendation,
 } from '@ecolephant/ai';
-import {
-  Bell,
-  BellOff,
-  CameraOff,
-  Crosshair,
-  Gauge,
-  HardDriveUpload,
-  History,
-  Timer,
-} from 'lucide-react';
+import { CameraOff, Crosshair, Gauge, HardDriveUpload, History, Timer } from 'lucide-react';
 import { Select } from '../components/Select';
-import { Button, ErrorState, formatDuration, Modal, modeLabel, Notice } from '../components/ui';
+import {
+  Button,
+  ErrorState,
+  formatDuration,
+  Modal,
+  modeLabel,
+  Notice,
+  Toggle,
+} from '../components/ui';
 import { stopBackgroundCamera, useBackgroundCamera } from '../features/camera/background-camera';
 import { airpodsHelperEnabled, useAirPods } from '../features/measurement/airpods/airpods-link';
 import { useCameraPipeline } from '../features/measurement/camera-pipeline';
 import { measurement } from '../features/measurement/controller';
 import { usePolicyCheck } from '../features/measurement/policy';
+import { systemAlert } from '../features/measurement/system-alert';
 import { useMeasurement } from '../state/measurement';
 import { usePreferences } from '../state/preferences';
-
-const levelLabel: Record<Level, string> = {
-  normal: '정상',
-  caution: '주의',
-  high: '높음',
-  unknown: '판단 불가',
-};
-/**
- * Shown posture type (2026-11-28, ai/src/posture-display.ts): "고개 숙임" when the head drop
- * reached caution (stored head_down or combined), "고개 앞으로 쏠림" when only the forward part did.
- */
-const postureLabel = (type: Parameters<typeof displayPostureType>[0]) => {
-  const shown = displayPostureType(type);
-  return shown ? ` · ${displayPostureLabel[shown]}` : '';
-};
+import { StretchGuide } from '../features/stretching/StretchGuide';
+import { useStretchHistory } from '../features/stretching/timer';
+import { levelLabel, postureLabel } from '../features/measurement/labels';
+import {
+  closeMiniWindow,
+  miniWindowSupported,
+  openMiniWindow,
+  useMiniWindow,
+} from '../features/measurement/MiniWindow';
 
 const changeThresholds = policy.camera_change_thresholds;
 const signed = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(3)}`;
@@ -56,7 +51,49 @@ export function MeasurePage() {
   const muted = usePreferences((value) => value.muted);
   const setMuted = usePreferences((value) => value.setMuted);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [notifyPermission, setNotifyPermission] = useState(() => systemAlert.permission());
+  /** Browser notification permission is asked only from a click (start, or turning alerts on). */
+  const askNotifyPermission = () => {
+    if (systemAlert.permission() === 'default')
+      void systemAlert.requestPermission().then(setNotifyPermission);
+  };
+  // Site settings can change while the page is open: read the permission again on focus.
+  useEffect(() => {
+    const refresh = () => setNotifyPermission(systemAlert.permission());
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, []);
   const [selectedMode, setSelectedMode] = useState<Mode>('webcam');
+  const [stretch, setStretch] = useState<StretchRecommendation | null>(null);
+  const miniOpen = useMiniWindow((value) => value.open);
+  const turtleFilter = usePreferences((value) => value.turtleFilter);
+  const setTurtleFilter = usePreferences((value) => value.setTurtleFilter);
+  const pausedForStretch = useRef(false);
+  const stretchAttempts = useStretchHistory((value) => value.attempts);
+  const addStretchAttempt = useStretchHistory((value) => value.add);
+  /** Stretching pauses the measurement: the movement itself would be judged as bad posture. */
+  const openStretch = (recommendation: StretchRecommendation) => {
+    if (useMeasurement.getState().phase === 'active') {
+      measurement.pause();
+      pausedForStretch.current = true;
+    }
+    setStretch(recommendation);
+  };
+  const closeStretch = (attempt: StretchAttempt | null) => {
+    if (attempt) addStretchAttempt(attempt);
+    setStretch(null);
+    if (pausedForStretch.current && useMeasurement.getState().phase === 'paused')
+      measurement.pause();
+    pausedForStretch.current = false;
+  };
+  // Leaving the page with the guide open must not leave the measurement paused.
+  useEffect(
+    () => () => {
+      if (pausedForStretch.current && useMeasurement.getState().phase === 'paused')
+        measurement.pause();
+    },
+    [],
+  );
   const running = ['starting', 'active', 'paused', 'recalibrating', 'ending'].includes(state.phase);
   const camera = state.input === 'camera';
   const pipeline = useCameraPipeline();
@@ -132,7 +169,36 @@ export function MeasurePage() {
       {!running && policyCheck.status === 'blocked' && (
         <Notice kind="error">{policyCheck.message}</Notice>
       )}
-      {state.alert && <Notice>자세 확인 · {state.alert.stage}차 알림</Notice>}
+      {state.alert &&
+        !stretch &&
+        (() => {
+          const type = state.latest?.posture_type ?? null;
+          const message = alertMessage(
+            state.alert.stage,
+            type,
+            state.latest?.active_mode ?? 'webcam',
+          );
+          const recommendation = recommendStretch(type, { attempts: stretchAttempts });
+          return (
+            <Notice>
+              <span className="measure-calibration-note">
+                <span>
+                  <strong>{message.title}</strong> · {message.body}
+                </span>
+                {recommendation && (
+                  <button
+                    type="button"
+                    className="measure-calibration-link"
+                    onClick={() => openStretch(recommendation)}
+                  >
+                    스트레칭할 시간이에요 · {recommendation.stretch.name}
+                  </button>
+                )}
+              </span>
+            </Notice>
+          );
+        })()}
+      {stretch && <StretchGuide recommendation={stretch} onClose={closeStretch} />}
       {state.phase === 'recalibrating' && (
         <Notice>
           표준 자세를 다시 등록하고 있어요. 편한 자세로 3초 동안 가만히 있어 주세요.
@@ -239,7 +305,10 @@ export function MeasurePage() {
                 pipeline.calibrating ||
                 airpods.calibrating
               }
-              onClick={() => void measurement.start(mode).catch(() => undefined)}
+              onClick={() => {
+                if (!muted) askNotifyPermission();
+                void measurement.start(mode).catch(() => undefined);
+              }}
             >
               {policyCheck.status === 'loading'
                 ? '정책 확인 중'
@@ -280,7 +349,7 @@ export function MeasurePage() {
               측정 정리
             </Button>
           )}
-          {/* 오른쪽 끝: 저장된 기록(방금 저장한 세션이 있으면 그 상세) · 알림 켜기/끄기 */}
+          {/* 오른쪽 끝: 저장된 기록(방금 저장한 세션이 있으면 그 상세) */}
           <span className="measure-actions-end">
             {state.phase === 'completed' && state.session ? (
               <Link
@@ -297,14 +366,6 @@ export function MeasurePage() {
                 저장된 기록 보러가기
               </Link>
             )}
-            <Button variant="ghost" className="measure-mute" onClick={() => setMuted(!muted)}>
-              {muted ? (
-                <Bell size={16} aria-hidden="true" />
-              ) : (
-                <BellOff size={16} aria-hidden="true" />
-              )}
-              {muted ? '알림 켜기' : '알림 끄기'}
-            </Button>
           </span>
         </div>
         {state.phase === 'starting' && (
@@ -313,6 +374,42 @@ export function MeasurePage() {
           </p>
         )}
         {state.memoryFull && <Notice kind="error">저장 연결을 확인해 주세요.</Notice>}
+      </section>
+      <section className="measure-settings" aria-label="측정 설정">
+        <div className="measure-toggles">
+          <Toggle
+            label="알림"
+            description={
+              !muted && notifyPermission === 'denied'
+                ? '브라우저 알림이 막혀 있어 이 화면에서만 알려 드려요'
+                : '자세가 오래 무너지면 알려 드려요'
+            }
+            checked={!muted}
+            onChange={(on) => {
+              if (on) askNotifyPermission();
+              setMuted(!on);
+            }}
+          />
+          <Toggle
+            label="미니 카메라"
+            description={
+              !miniWindowSupported()
+                ? 'Chrome·Edge에서만 쓸 수 있어요'
+                : running && camera
+                  ? '다른 창 위에 작은 카메라 창을 띄워요'
+                  : '카메라로 측정하는 동안 켤 수 있어요'
+            }
+            checked={miniOpen}
+            disabled={!miniWindowSupported() || !(running && camera)}
+            onChange={(on) => (on ? void openMiniWindow() : closeMiniWindow())}
+          />
+          <Toggle
+            label="거북이 필터"
+            description="오래 나쁜 자세면 내 모습에 거북이가 올라와요"
+            checked={turtleFilter}
+            onChange={setTurtleFilter}
+          />
+        </div>
       </section>
       <Modal
         open={state.missingSession && confirmDiscard}

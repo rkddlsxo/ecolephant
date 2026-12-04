@@ -11,6 +11,8 @@ import {
   helperErrorLabel,
   helperToWebSchema,
   pongSemanticsValid,
+  type AlertOverlay,
+  type AlertOverlayResult,
   type ClientHello,
   type ClockPing,
   type HelperToWeb,
@@ -170,6 +172,8 @@ export interface AirPodsView {
   gaps: number;
   rttMs: number | null;
   sign: 1 | -1;
+  /** Helper was started with --overlay and can draw the screen-edge alert (ADR-0005). */
+  overlay: boolean;
 }
 
 export const initialAirPodsView: AirPodsView = {
@@ -186,6 +190,7 @@ export const initialAirPodsView: AirPodsView = {
   gaps: 0,
   rttMs: null,
   sign: 1,
+  overlay: false,
 };
 
 export const useAirPods = create<AirPodsView>(() => initialAirPodsView);
@@ -242,7 +247,11 @@ export class AirPodsLink {
   private calibration: PitchCalibrationState | null = null;
   private baselineRad: number | null = null;
   private sign: 1 | -1 = 1;
+  private overlay = false;
   private timers: unknown[] = [];
+  /** Results of alert.overlay requests, for the measurement controller to record. */
+  onOverlayResult: ((requestId: string, result: AlertOverlayResult['result']) => void) | null =
+    null;
   private readonly factory: SocketFactory;
   private readonly now: () => number;
   private readonly randomId: () => string;
@@ -264,6 +273,33 @@ export class AirPodsLink {
 
   get hasBaseline() {
     return this.baselineRad !== null;
+  }
+
+  /** The paired helper can draw the screen-edge alert (started with --overlay). */
+  get overlayAvailable() {
+    return this.overlay && this.streamId !== null && this.socket !== null;
+  }
+
+  /**
+   * Asks the helper to show (stage 1·2) or hide the screen-edge alert. Returns the request id,
+   * or null when nothing was sent (no paired helper with --overlay). Only the stage and the id
+   * leave the browser: no posture values (ADR-0005).
+   */
+  requestOverlay(action: 'show', stage: 1 | 2): string | null;
+  requestOverlay(action: 'hide'): string | null;
+  requestOverlay(action: 'show' | 'hide', stage?: 1 | 2): string | null {
+    const socket = this.socket;
+    if (!socket || !this.overlayAvailable) return null;
+    const message: AlertOverlay =
+      action === 'show'
+        ? { type: 'alert.overlay', request_id: this.randomId(), action, stage }
+        : { type: 'alert.overlay', request_id: this.randomId(), action };
+    try {
+      socket.send(JSON.stringify(message));
+    } catch {
+      return null;
+    }
+    return message.request_id;
   }
 
   /** Clock offset in use (helper ms − web ms), or null before the first good pong. */
@@ -386,10 +422,16 @@ export class AirPodsLink {
         if (!message.head_motion_available) return this.fail(helperErrorLabel.motion_unavailable);
         this.streamId = message.stream_id;
         this.sampleRateHz = message.sample_rate_hz;
+        this.overlay = message.overlay_available === true;
         this.lastSeq = 0;
         this.clocks = [];
         this.samples = [];
-        this.publish({ status: 'syncing', sampleRateHz: message.sample_rate_hz, error: null });
+        this.publish({
+          status: 'syncing',
+          sampleRateHz: message.sample_rate_hz,
+          error: null,
+          overlay: this.overlay,
+        });
         for (let i = 0; i < FIRST_PINGS; i += 1)
           this.later(i * FIRST_PING_GAP_MS, () => this.ping());
         this.every(PING_EVERY_MS);
@@ -431,6 +473,9 @@ export class AirPodsLink {
         });
         return;
       }
+      case 'alert.overlay.result':
+        this.onOverlayResult?.(message.request_id, message.result);
+        return;
       case 'motion.sample': {
         if (message.stream_id !== this.streamId) return;
         if (message.seq <= this.lastSeq) return; // duplicate or out of order: never overwrite the past
@@ -525,6 +570,7 @@ export class AirPodsLink {
     this.samples = [];
     this.calibration = null;
     this.baselineRad = null;
+    this.overlay = false;
   }
 
   private publish(patch: Partial<AirPodsView>, replace = false) {

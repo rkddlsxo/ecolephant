@@ -36,7 +36,7 @@ export function Shell() {
     {
       title: '측정하기',
       items: [
-        { to: '/', label: '카메라 확인', Icon: Camera },
+        { to: '/', label: '자세 확인', Icon: Camera },
         { to: '/calibration', label: '표준 자세 등록', Icon: Crosshair },
         { to: '/measure', label: '사용자 측정', Icon: Activity },
       ],

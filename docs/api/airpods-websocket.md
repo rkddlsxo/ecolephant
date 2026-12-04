@@ -19,6 +19,16 @@
 | 도우미 → 웹 | motion.sample | stream_id, seq, 도우미 단조 시각, pitch/roll rad, rotationRate rad/s |
 | 도우미 → 웹 | sensor.status | 연결·모션·권한 상태. 착용 정보 미지원이면 unknown |
 | 도우미 → 웹 | helper.error | 제한된 오류 코드. 센서 원본·토큰을 포함하지 않음 |
+| 웹 → 도우미 | alert.overlay | 화면 테두리 알림 표시(show, 단계 1·2) 또는 즉시 해제(hide). [ADR-0005](../decisions/adr-0005-native-alert-overlay.md) 제안 |
+| 도우미 → 웹 | alert.overlay.result | 같은 request_id의 실행 결과: shown·hidden·unsupported·failed |
+
+## 화면 테두리 알림 (제안)
+
+도우미를 `--overlay`로 실행하면 `helper.ready`의 `overlay_available`이 true입니다. 값이 없거나 false면 웹은 오버레이를 요청하지 않습니다. 페어링 전 요청은 다른 메시지와 같이 거부합니다.
+
+`show`를 받은 도우미는 모든 모니터 위에 클릭이 통과하는 테두리를 5초 동안 표시하고 스스로 해제합니다. 해제 타이머는 도우미가 맡습니다. 백그라운드 탭의 브라우저 타이머는 늦어지거나 멈출 수 있기 때문입니다. 표시 중 새 `show`는 5초를 다시 시작합니다. `hide`(일시정지·종료)나 WebSocket 끊김은 즉시 해제합니다.
+
+메시지에는 단계와 request_id만 담고 자세 값·각도·센서 원본을 담지 않습니다. 웹은 `shown`만 `alert_delivery`의 `channel=system`, `result=delivered`로 기록하고, 응답이 없거나 `failed`·`unsupported`이면 각각 `failed`·`unsupported`로 기록합니다. 이 기능 이전 도우미는 인증 후 모르는 메시지를 무시하므로 프로토콜 버전은 1.0을 유지합니다.
 
 ## 시계 정렬
 

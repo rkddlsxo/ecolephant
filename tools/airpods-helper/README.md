@@ -36,7 +36,7 @@ AirPods 상태: connected
 
 처음 실행하면 macOS가 **모션 및 피트니스 권한**을 물어봅니다. 허용해 주세요.
 
-옵션: `--help`로 전체 목록을 봅니다. `--port`, `--allow-origin URL`(여러 번), `--rate 20`, `--record FILE.csv`, `--print`, `--no-serve`
+옵션: `--help`로 전체 목록을 봅니다. `--port`, `--allow-origin URL`(여러 번), `--rate 20`, `--record FILE.csv`, `--print`, `--no-serve`, `--overlay`
 
 ## 2. 웹앱과 연결 (같은 Mac)
 
@@ -75,6 +75,24 @@ AirPods 상태: connected
 
 결과는 날짜, AirPods 모델·펌웨어, macOS 버전과 함께 `docs/quality/measurement-validation.md`의 기록 양식으로 남기고, 부호가 확정되면 DEC-003에 적습니다.
 
+## 화면 테두리 알림 켜기 (`--overlay`, ADR-0005 제안)
+
+다른 앱을 보고 있어도 자세 알림이 보이도록, 도우미가 모든 모니터의 가장자리에 테두리를 그립니다.
+
+```bash
+.build/release/airpods-helper --overlay
+```
+
+- 시작 메시지에 `화면 테두리 알림: 켜짐 (--overlay)`이 나오면 켜진 것입니다. 웹앱 연결 방법은 위 2번과 같습니다
+- 1차 알림은 주황 8px, 2차 알림은 빨강 12px 테두리를 5초 동안 깜빡이고(초당 1.6회 밝기 변화) 스스로 사라집니다
+- macOS **동작 줄이기**가 켜져 있으면 깜빡이지 않고 고정 테두리를 5초 보여 줍니다
+- 클릭이 그대로 통과하므로 다른 앱 사용을 막지 않습니다
+- 측정을 일시정지하거나 끝내면, 또는 브라우저 연결이 끊기면 바로 사라집니다
+- 웹에는 결과(`shown`·`hidden`·`unsupported`·`failed`)만 돌려주고, 웹은 `shown`만 `alert_delivery`의 `channel=system`, `result=delivered`로 기록합니다
+- `--overlay` 없이 실행하면 웹은 테두리를 요청하지 않습니다
+
+처음 확인할 것(실측 전, DEC-007): 전체 화면 앱 위, 여러 모니터, 잠자기에서 깨어난 뒤에도 보이는지. 하나라도 안 되면 ADR-0005의 재검토 조건입니다.
+
 ## 4. 실험할 때 기록하기
 
 영상 촬영(`tools/pose-compare/evaluate_segments.py`용)과 같이 AirPods 값을 파일로 남길 수 있습니다.
@@ -94,6 +112,7 @@ AirPods 상태: connected
 - 허용한 웹 주소(Origin)에서 온 연결만 받고, 첫 메시지로 올바른 페어링 코드를 보내야 데이터를 보냅니다
 - 페어링 코드를 5번 틀리면 30초 동안 막힙니다
 - 카메라는 쓰지 않고, 머리 기울기 값 외에는 아무것도 보내지 않습니다
+- `--overlay` 요청에는 알림 단계(1·2)와 요청 번호만 들어오고, 자세 값·각도는 들어오지 않습니다
 
 ## 문제 해결
 

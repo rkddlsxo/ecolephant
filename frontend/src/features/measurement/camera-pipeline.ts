@@ -12,6 +12,7 @@ import {
 import type {
   CalibrationRestart,
   CalibrationState,
+  CameraFrame,
   CameraBaseline,
   FeatureResult,
   GuideFit,
@@ -65,6 +66,33 @@ export const initialPipelineView: PipelineView = {
 };
 
 export const useCameraPipeline = create<PipelineView>(() => initialPipelineView);
+
+/**
+ * Where the head is in the latest analysed frame, for drawing on the user's own picture only
+ * (the turtle filter). Normalized 0..1 in the unmirrored frame. Memory only: never stored,
+ * logged or sent; null when the ears are not reliable or analysis stopped.
+ */
+export interface HeadPosition {
+  leftEar: { x: number; y: number };
+  rightEar: { x: number; y: number };
+  nose: { x: number; y: number } | null;
+}
+export const useHeadPosition = create<{ head: HeadPosition | null }>(() => ({ head: null }));
+
+const HEAD_MIN_CONFIDENCE = 0.5;
+
+export function headPositionOf(frame: CameraFrame): HeadPosition | null {
+  if (frame.quality === 'no_pose') return null;
+  const { nose, leftEar, rightEar } = frame.landmarks;
+  const usable = (p: CameraFrame['landmarks']['nose']) =>
+    p !== null && p.confidence >= HEAD_MIN_CONFIDENCE;
+  if (!usable(leftEar) || !usable(rightEar)) return null;
+  return {
+    leftEar: { x: leftEar!.x, y: leftEar!.y },
+    rightEar: { x: rightEar!.x, y: rightEar!.y },
+    nose: usable(nose) ? { x: nose!.x, y: nose!.y } : null,
+  };
+}
 
 /** On-screen guidance for a calibration restart. */
 export const restartLabel: Record<CalibrationRestart, string> = {
@@ -198,6 +226,7 @@ export class CameraPipeline {
 
   private halt() {
     this.generation += 1;
+    useHeadPosition.setState({ head: null });
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.frames = [];
@@ -249,6 +278,7 @@ export class CameraPipeline {
       const frame = await this.adapter.analyze(this.video, started);
       if (run !== this.generation) return;
       this.probe(true);
+      useHeadPosition.setState({ head: headPositionOf(frame) });
       this.accept(cameraFeatures(frame), frame.timestampMs, guideFit(frame));
     } catch (error) {
       // A frame that is not ready (VideoNotReadyError) or fails is skipped. Too few analysed

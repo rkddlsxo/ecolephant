@@ -117,7 +117,10 @@
       "origin": "원문+설계 제안",
       "owner": "frontend/ai",
       "source_pages": [7, 9, 10],
-      "specs": ["docs/measurement/notifications.md"],
+      "specs": [
+        "docs/measurement/notifications.md",
+        "docs/decisions/adr-0005-native-alert-overlay.md"
+      ],
       "scenarios": ["AC-015", "AC-016", "AC-017", "AC-018", "AC-029"],
       "operations": []
     },

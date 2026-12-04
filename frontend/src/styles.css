@@ -1537,14 +1537,11 @@ p {
   padding-top: 20px;
   border-top: 1px solid color-mix(in srgb, var(--color-line) 60%, white);
 }
-.measure-mute {
-  gap: 6px;
-}
 .measure-record-link {
   gap: 6px;
   border: 0;
 }
-/* 동작 버튼 줄 오른쪽 끝: '저장된 기록 보러가기' · '알림 끄기' */
+/* 동작 버튼 줄 오른쪽 끝: '저장된 기록 보러가기' */
 .measure-actions-end {
   display: flex;
   align-items: center;
@@ -1926,4 +1923,559 @@ p {
 .measure-page .background-camera-notice .button:not(:disabled):hover.background-camera-off {
   background: color-mix(in srgb, var(--color-point) 14%, white);
   border-color: transparent;
+}
+
+/* 스트레칭 가이드: 왼쪽 내 카메라(좌우 반전) + 따라 할 그림, 오른쪽 단계·타이머 */
+.stretch-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.stretch-stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-ink);
+}
+.stretch-camera {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.stretch-camera.is-off {
+  visibility: hidden;
+}
+.stretch-camera-off {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  color: var(--color-line);
+  font-size: 13px;
+}
+.stretch-figure-card {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 40%;
+  max-width: 180px;
+  padding: 8px 8px 10px;
+  border-radius: 8px;
+  background: white;
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.stretch-figure {
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stretch-figure .stretch-figure-ghost {
+  stroke: var(--color-line);
+  stroke-dasharray: 5 5;
+}
+.stretch-figure .stretch-figure-arrow {
+  stroke: var(--color-primary);
+  stroke-width: 3.5;
+}
+.stretch-figure .stretch-figure-hands {
+  fill: var(--color-ink);
+}
+.stretch-body h2 {
+  color: var(--color-ink);
+  font-size: 20px;
+}
+.stretch-plan {
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--color-ink) 60%, white);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.stretch-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  padding-left: 20px;
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.stretch-timer {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 64px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--color-tint);
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.stretch-timer strong {
+  font-size: 32px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.stretch-tip {
+  margin-bottom: 8px;
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.stretch-caution {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: color-mix(in srgb, var(--color-ink) 60%, white);
+  font-size: 13px;
+}
+.stretch-caution svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+@media (max-width: 760px) {
+  .stretch-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 미니 창 (Document Picture-in-Picture): 내 카메라 + 아래 상태 줄, 알림이 오면 테두리 */
+.mini-window-root {
+  height: 100vh;
+}
+body:has(.mini-window-root) {
+  margin: 0;
+  background: var(--color-ink);
+}
+.mini-window {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-ink);
+  color: white;
+  font-size: 13px;
+}
+.mini-window-camera {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.mini-window-off {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: var(--color-line);
+}
+.mini-window-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgb(0 0 0 / 0.55);
+}
+.mini-window-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+.mini-window-dot.level-normal {
+  background: #22c55e;
+}
+.mini-window-dot.level-caution {
+  background: #f59e0b;
+}
+.mini-window-dot.level-high {
+  background: #ef4444;
+}
+.mini-window-status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mini-window-time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.mini-window-alert {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  background: rgb(0 0 0 / 0.65);
+  line-height: 1.4;
+}
+/* 알림 테두리: 1차 주황·2차 빨강, 밝기 변화는 초당 1.6회(광과민성 기준 3회 미만) */
+.mini-window.is-alert::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 6px solid #f59e0b;
+  pointer-events: none;
+  animation: mini-window-blink 1.25s steps(2, jump-none) infinite;
+}
+.mini-window.is-alert.stage-2::after {
+  border-color: #ef4444;
+}
+@keyframes mini-window-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mini-window.is-alert::after {
+    animation: none;
+  }
+}
+
+/* 자세 확인 페이지(측정 전·중 같은 배치): 왼쪽 내 화면 + 가이드·상태, 오른쪽 표준 자세 대비 막대 */
+.live-camera {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.live-camera-stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background: var(--color-ink);
+}
+.live-camera-stage.level-caution {
+  border-color: #f59e0b;
+}
+.live-camera-stage.level-high {
+  border-color: #ef4444;
+}
+.live-camera-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.live-camera-stage .guide-silhouette {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.live-camera-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  color: var(--color-line);
+  font-size: 14px;
+  text-align: center;
+}
+.live-camera-status {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.6);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.live-camera-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.6);
+  color: white;
+  font-size: 13px;
+  text-align: center;
+}
+.live-camera-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.live-camera-side h2 {
+  color: var(--color-ink);
+  font-size: 16px;
+}
+.live-meter-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.live-meter-level {
+  font-weight: 600;
+}
+.live-meter-level.level-caution {
+  color: #b45309;
+}
+.live-meter-level.level-high {
+  color: #b91c1c;
+}
+.live-meter-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-tint);
+}
+.live-meter-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 5px;
+  background: #22c55e;
+  transition: width 0.3s ease;
+}
+.live-meter-fill.level-caution {
+  background: #f59e0b;
+}
+.live-meter-fill.level-high {
+  background: #ef4444;
+}
+.live-meter-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--color-ink);
+  opacity: 0.35;
+}
+.live-meter-mark.is-high {
+  opacity: 0.7;
+}
+.live-camera-angle {
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.live-camera-angle strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.live-camera-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: color-mix(in srgb, var(--color-ink) 60%, white);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.live-camera-note .button-row {
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-meter-fill {
+    transition: none;
+  }
+}
+@media (max-width: 760px) {
+  .live-camera {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.live-camera-status.level-caution {
+  background: rgb(180 83 9 / 0.85);
+}
+.live-camera-status.level-high {
+  background: rgb(185 28 28 / 0.85);
+}
+.live-camera-status.level-normal {
+  background: rgb(21 128 61 / 0.8);
+}
+
+/* 거북이 필터: 1차 자세 알림부터 나쁜 자세인 동안 내 머리 위에 앉는 거북이. 고개를 들면 사라짐 */
+.turtle-filter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: turtle-filter-in 0.3s ease-out;
+}
+.turtle-filter.mirrored {
+  transform: scaleX(-1);
+}
+.turtle-filter-body {
+  transition: transform 0.15s linear;
+}
+.turtle-filter .turtle-shell {
+  fill: #4c8b3f;
+  stroke: #1f3d1c;
+  stroke-width: 4;
+}
+.turtle-filter .turtle-plate {
+  fill: #6fb05a;
+  stroke: #1f3d1c;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.turtle-filter .turtle-rim {
+  stroke: #1f3d1c;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.turtle-filter .turtle-skin {
+  fill: #a5d47a;
+  stroke: #1f3d1c;
+  stroke-width: 3;
+}
+.turtle-filter .turtle-eye {
+  fill: #1f3d1c;
+}
+.turtle-filter .turtle-eye-white {
+  fill: white;
+  stroke: #1f3d1c;
+  stroke-width: 2;
+}
+.turtle-filter .turtle-cheek {
+  fill: #f2a7a0;
+  opacity: 0.8;
+}
+.turtle-filter .turtle-smile {
+  fill: none;
+  stroke: #1f3d1c;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+@keyframes turtle-filter-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turtle-filter {
+    animation: none;
+  }
+  .turtle-filter-body {
+    transition: none;
+  }
+}
+/* 측정 카드 아래 따로 둔 설정 토글: 알림 · 미니 카메라 · 거북이 필터 */
+.measure-settings {
+  margin-top: 16px;
+}
+/* 측정 카드는 제목 없이 지표부터 시작: 제목 아래용 위 여백을 없앰 */
+.measure-panel > .service-metrics:first-child {
+  margin-top: 0;
+}
+.measure-toggles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.toggle-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+}
+.toggle-label.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.toggle-name {
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.toggle-description {
+  color: color-mix(in srgb, var(--color-ink) 60%, white);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-line);
+  cursor: inherit;
+  transition: background-color 0.15s ease;
+}
+.switch[data-state='checked'] {
+  background: var(--color-primary);
+}
+.switch:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.switch-thumb {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  transform: translateX(2px);
+  transition: transform 0.15s ease;
+}
+.switch-thumb[data-state='checked'] {
+  transform: translateX(22px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch-thumb {
+    transition: none;
+  }
+}
+@media (max-width: 760px) {
+  .measure-toggles {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

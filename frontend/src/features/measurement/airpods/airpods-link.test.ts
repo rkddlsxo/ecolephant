@@ -380,3 +380,48 @@ describe('controller helpers', () => {
     expect(airpodsSign('?airpods-sign=1')).toBe(1);
   });
 });
+
+describe('screen-edge alert through the helper (ADR-0005)', () => {
+  it('sends nothing when the helper was not started with --overlay', () => {
+    const { link, socket } = connected();
+    expect(useAirPods.getState().overlay).toBe(false);
+    expect(link.requestOverlay('show', 1)).toBeNull();
+    expect(socket.sent.some((m) => m.type === 'alert.overlay')).toBe(false);
+  });
+
+  it('sends only the stage and an id for show, and no stage for hide', () => {
+    const ctx = setup();
+    ctx.link.connect('ws://127.0.0.1:8765', TOKEN);
+    const socket = ctx.sockets[0];
+    socket.open();
+    socket.receive({ ...ready(), overlay_available: true });
+    expect(useAirPods.getState().overlay).toBe(true);
+
+    const showId = ctx.link.requestOverlay('show', 2);
+    const hideId = ctx.link.requestOverlay('hide');
+    const sent = socket.sent.filter((m) => m.type === 'alert.overlay');
+    expect(sent).toEqual([
+      { type: 'alert.overlay', request_id: showId, action: 'show', stage: 2 },
+      { type: 'alert.overlay', request_id: hideId, action: 'hide' },
+    ]);
+    for (const message of sent) expect(helperMessageSchema.safeParse(message).success).toBe(true);
+  });
+
+  it('passes the helper result on and forgets the overlay after a disconnect', () => {
+    const ctx = setup();
+    ctx.link.connect('ws://127.0.0.1:8765', TOKEN);
+    const socket = ctx.sockets[0];
+    socket.open();
+    socket.receive({ ...ready(), overlay_available: true });
+    const results: [string, string][] = [];
+    ctx.link.onOverlayResult = (id, result) => results.push([id, result]);
+    const id = ctx.link.requestOverlay('show', 1)!;
+    socket.receive({ type: 'alert.overlay.result', request_id: id, result: 'shown' });
+    socket.receive({ type: 'alert.overlay.result', request_id: id, result: 'seen' }); // not in contract
+    expect(results).toEqual([[id, 'shown']]);
+
+    ctx.link.disconnect();
+    expect(ctx.link.overlayAvailable).toBe(false);
+    expect(ctx.link.requestOverlay('show', 1)).toBeNull();
+  });
+});

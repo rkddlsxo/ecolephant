@@ -14,6 +14,7 @@ let package = Package(
             name: "airpods-helper",
             path: "Sources/airpods-helper",
             linkerSettings: [
+                .linkedFramework("AppKit"),
                 .linkedFramework("CoreMotion"),
                 .linkedFramework("Network"),
                 .unsafeFlags([

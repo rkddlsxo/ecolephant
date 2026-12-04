@@ -5,9 +5,12 @@
 //   web → client.hello (pairing code) → helper.ready → clock.ping/pong → motion.sample, sensor.status
 // Optional: --record writes the samples to a CSV for offline experiments, --print shows live pitch
 // for the axis check (README.md). No camera access, nothing leaves this computer.
+// Optional: --overlay draws the posture alert as a border around every screen, on top of other
+// apps (alert.overlay, ADR-0005 proposed). Click-through, gone after 5 s or on hide/disconnect.
 //
 // Not built or run in CI: needs a Mac with supported AirPods. First run = first verification.
 
+import AppKit
 import CoreMotion
 import Foundation
 import Network
@@ -21,6 +24,7 @@ struct Options {
     var record: String?
     var printPitch = false
     var serve = true
+    var overlay = false
 }
 
 let usage = """
@@ -34,6 +38,7 @@ let usage = """
       --record FILE.csv     샘플을 CSV로 저장 (실험용)
       --print               1초마다 pitch/roll을 터미널에 표시 (축 확인용)
       --no-serve            WebSocket을 열지 않음 (--record, --print만 쓸 때)
+      --overlay             자세 알림을 모든 화면 테두리에 5초 표시 (다른 앱 위, 클릭 통과)
       --help                이 도움말
     """
 
@@ -71,6 +76,8 @@ func parseOptions() -> Options {
             options.printPitch = true
         case "--no-serve":
             options.serve = false
+        case "--overlay":
+            options.overlay = true
         case "--help", "-h":
             print(usage)
             exit(0)
@@ -198,6 +205,83 @@ final class MotionSource: NSObject, CMHeadphoneMotionManagerDelegate {
     }
 }
 
+// MARK: - Screen-edge alert overlay (main thread only)
+
+/// Draws a border just inside the window bounds.
+final class BorderView: NSView {
+    var color = NSColor.systemOrange
+    var thickness: CGFloat = 8
+
+    override func draw(_ dirtyRect: NSRect) {
+        color.setStroke()
+        let path = NSBezierPath(rect: bounds.insetBy(dx: thickness / 2, dy: thickness / 2))
+        path.lineWidth = thickness
+        path.stroke()
+    }
+}
+
+/// One click-through border window per screen, above other apps and full-screen apps.
+/// Values below (5 s, colors, widths, blink rate) are initial proposals checked under DEC-007.
+final class BorderOverlay {
+    static let showSeconds = 5.0
+    /// One brightness change every 0.625 s = 1.6 per second, under the 3 per second
+    /// photosensitivity limit; about 4 blinks in 5 s.
+    static let blinkInterval = 0.625
+
+    private var windows: [NSWindow] = []
+    private var blinkTimer: Timer?
+    private var hideWork: DispatchWorkItem?
+
+    /// A new show restarts the 5 s. Returns false when there is no screen to draw on.
+    func show(stage: Int) -> Bool {
+        hide()
+        let screens = NSScreen.screens
+        guard !screens.isEmpty else { return false }
+        let color = stage == 2
+            ? NSColor(srgbRed: 0.86, green: 0.15, blue: 0.15, alpha: 1)
+            : NSColor(srgbRed: 0.96, green: 0.62, blue: 0.04, alpha: 1)
+        for screen in screens {
+            let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.setFrame(screen.frame, display: false)
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            window.hasShadow = false
+            window.ignoresMouseEvents = true
+            window.level = .screenSaver
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            window.isReleasedWhenClosed = false
+            let view = BorderView(frame: NSRect(origin: .zero, size: screen.frame.size))
+            view.color = color
+            view.thickness = stage == 2 ? 12 : 8
+            window.contentView = view
+            window.orderFrontRegardless()
+            windows.append(window)
+        }
+        // "Reduce motion" on: a steady border for the same 5 s, no blinking.
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            var dim = false
+            blinkTimer = Timer.scheduledTimer(withTimeInterval: Self.blinkInterval, repeats: true) { [weak self] _ in
+                dim.toggle()
+                for window in self?.windows ?? [] { window.alphaValue = dim ? 0.25 : 1 }
+            }
+        }
+        // The helper ends it by itself: timers of a background browser tab can stall.
+        let work = DispatchWorkItem { [weak self] in self?.hide() }
+        hideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.showSeconds, execute: work)
+        return true
+    }
+
+    func hide() {
+        hideWork?.cancel()
+        hideWork = nil
+        blinkTimer?.invalidate()
+        blinkTimer = nil
+        for window in windows { window.orderOut(nil) }
+        windows = []
+    }
+}
+
 // MARK: - WebSocket server (loopback only)
 
 final class HelperServer {
@@ -211,6 +295,10 @@ final class HelperServer {
     private var lockedUntil = 0.0
     var motionAvailable: () -> Bool = { false }
     var currentStatus: () -> String = { "disconnected" }
+    /// Called on the server queue when the browser goes away (the overlay must not stay up).
+    var onDisconnect: () -> Void = {}
+    /// Runs alert.overlay on the main thread and reports whether it was drawn (nil = hide).
+    var overlay: (_ stage: Int?, _ done: @escaping (Bool) -> Void) -> Void = { _, done in done(false) }
 
     init(options: Options, token: String) {
         self.options = options
@@ -260,7 +348,10 @@ final class HelperServer {
 
     /// One browser at a time: a new connection replaces the old one (and must pair again).
     private func accept(_ connection: NWConnection) {
-        if let old = client { old.cancel() }
+        if let old = client {
+            old.cancel()
+            onDisconnect()
+        }
         client = connection
         authenticated = false
         streamId = UUID().uuidString.lowercased()
@@ -271,6 +362,7 @@ final class HelperServer {
                 if self.client === connection {
                     self.client = nil
                     self.authenticated = false
+                    self.onDisconnect()
                     print("브라우저 연결 끊김")
                 }
             default:
@@ -325,6 +417,7 @@ final class HelperServer {
                 "sample_rate_hz": options.rateHz,
                 "head_motion_available": motionAvailable(),
                 "clock_unit": "ms",
+                "overlay_available": options.overlay,
             ])
             sendStatus(currentStatus())
             return
@@ -341,6 +434,34 @@ final class HelperServer {
                 "helper_received_ms": receivedMs,
                 "helper_sent_ms": monotonicMs(),
             ])
+        } else if type == "alert.overlay" {
+            handleOverlay(connection, object)
+        }
+    }
+
+    /// alert.overlay (ADR-0005): only a stage and a request id come in, never posture values.
+    private func handleOverlay(_ connection: NWConnection, _ object: [String: Any]) {
+        guard let requestId = object["request_id"] as? String, UUID(uuidString: requestId) != nil else { return }
+        let reply: (String) -> Void = { [weak self] result in
+            guard let self, self.client === connection else { return }
+            self.send(connection, ["type": "alert.overlay.result", "request_id": requestId, "result": result])
+        }
+        let allowed: Set<String> = ["type", "request_id", "action", "stage"]
+        guard Set(object.keys).isSubset(of: allowed), let action = object["action"] as? String else {
+            return reply("failed")
+        }
+        let stage = object["stage"] as? Int
+        switch action {
+        case "show":
+            guard let stage, stage == 1 || stage == 2 else { return reply("failed") }
+            guard options.overlay else { return reply("unsupported") }
+            overlay(stage) { shown in queue.async { reply(shown ? "shown" : "failed") } }
+        case "hide":
+            guard object["stage"] == nil else { return reply("failed") }
+            guard options.overlay else { return reply("unsupported") }
+            overlay(nil) { _ in queue.async { reply("hidden") } }
+        default:
+            reply("failed")
         }
     }
 
@@ -382,6 +503,7 @@ let options = parseOptions()
 let token = makePairingToken()
 let motion = MotionSource()
 let server: HelperServer? = options.serve ? HelperServer(options: options, token: token) : nil
+let borderOverlay: BorderOverlay? = options.overlay ? BorderOverlay() : nil
 var recorder: Recorder?
 var seq = 0
 var lastSentTimestamp = -Double.infinity
@@ -428,6 +550,20 @@ print("""
 if let server {
     server.motionAvailable = { motion.available }
     server.currentStatus = { motion.status }
+    if let borderOverlay {
+        server.overlay = { stage, done in
+            DispatchQueue.main.async {
+                if let stage {
+                    done(borderOverlay.show(stage: stage))
+                } else {
+                    borderOverlay.hide()
+                    done(true)
+                }
+            }
+        }
+        server.onDisconnect = { DispatchQueue.main.async { borderOverlay.hide() } }
+        print("화면 테두리 알림: 켜짐 (--overlay)")
+    }
     print("페어링 코드 (브라우저에 붙여 넣기, 이번 실행에서만 유효):\n\n    \(token)\n")
     do {
         try server.start()
@@ -452,4 +588,10 @@ interrupt.setEventHandler {
     exit(0)
 }
 interrupt.resume()
-dispatchMain()
+if borderOverlay != nil {
+    // Windows need the AppKit run loop; .accessory keeps the helper out of the Dock and app switcher.
+    NSApplication.shared.setActivationPolicy(.accessory)
+    NSApplication.shared.run()
+} else {
+    dispatchMain()
+}

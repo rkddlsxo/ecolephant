@@ -38,7 +38,7 @@ export function silhouettePaths(width: number, height: number, guide: GuideShape
   return { head: { cx, cy: headY, rx, ry }, body };
 }
 
-function useVideoSize(videoRef: RefObject<HTMLVideoElement | null>) {
+export function useVideoSize(videoRef: RefObject<HTMLVideoElement | null>) {
   const [size, setSize] = useState(FALLBACK);
   useEffect(() => {
     const video = videoRef.current;
