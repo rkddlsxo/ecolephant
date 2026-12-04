@@ -29,6 +29,30 @@ export const helperReadySchema = z.strictObject({
   sample_rate_hz: z.number().gt(0).max(200),
   head_motion_available: z.boolean(),
   clock_unit: z.literal('ms'),
+  /** Helper started with --overlay (ADR-0005, proposed). Missing means false. */
+  overlay_available: z.boolean().optional(),
+});
+
+/**
+ * Web → helper: screen-edge alert (ADR-0005, proposed). `show` needs a stage and the helper
+ * hides it by itself after 5 s; `hide` (pause, end) carries no stage. No posture values.
+ */
+export const alertOverlaySchema = z
+  .strictObject({
+    type: z.literal('alert.overlay'),
+    request_id: uuid,
+    action: z.enum(['show', 'hide']),
+    stage: z.union([z.literal(1), z.literal(2)]).optional(),
+  })
+  .refine((m) => (m.action === 'show') === (m.stage !== undefined), {
+    message: 'show needs a stage, hide has none',
+  });
+
+/** Helper → web: what happened to one alert.overlay request. Only `shown` counts as delivered. */
+export const alertOverlayResultSchema = z.strictObject({
+  type: z.literal('alert.overlay.result'),
+  request_id: uuid,
+  result: z.enum(['shown', 'hidden', 'unsupported', 'failed']),
 });
 
 export const clockPongSchema = z.strictObject({
@@ -74,6 +98,7 @@ export const helperToWebSchema = z.discriminatedUnion('type', [
   motionSampleSchema,
   sensorStatusSchema,
   helperErrorSchema,
+  alertOverlayResultSchema,
 ]);
 
 /** Every message of the protocol (used to check the shared fixture file). */
@@ -85,6 +110,8 @@ export const helperMessageSchema = z.discriminatedUnion('type', [
   motionSampleSchema,
   sensorStatusSchema,
   helperErrorSchema,
+  alertOverlaySchema,
+  alertOverlayResultSchema,
 ]);
 
 export type ClientHello = z.infer<typeof clientHelloSchema>;
@@ -94,6 +121,8 @@ export type ClockPong = z.infer<typeof clockPongSchema>;
 export type MotionSample = z.infer<typeof motionSampleSchema>;
 export type SensorStatus = z.infer<typeof sensorStatusSchema>;
 export type HelperError = z.infer<typeof helperErrorSchema>;
+export type AlertOverlay = z.infer<typeof alertOverlaySchema>;
+export type AlertOverlayResult = z.infer<typeof alertOverlayResultSchema>;
 export type HelperToWeb = z.infer<typeof helperToWebSchema>;
 
 /** Semantic checks the JSON Schema cannot express (fixture WS-08). */

@@ -22,6 +22,12 @@
     },
     {
       "$ref": "#/$defs/HelperError"
+    },
+    {
+      "$ref": "#/$defs/AlertOverlay"
+    },
+    {
+      "$ref": "#/$defs/AlertOverlayResult"
     }
   ],
   "$defs": {
@@ -41,11 +47,7 @@
           "maxLength": 128
         }
       },
-      "required": [
-        "type",
-        "protocol_version",
-        "pairing_token"
-      ]
+      "required": ["type", "protocol_version", "pairing_token"]
     },
     "HelperReady": {
       "type": "object",
@@ -71,6 +73,10 @@
         },
         "clock_unit": {
           "const": "ms"
+        },
+        "overlay_available": {
+          "type": "boolean",
+          "description": "도우미가 --overlay로 실행되어 화면 테두리 알림을 그릴 수 있는지. 없으면 false로 해석(ADR-0005)"
         }
       },
       "required": [
@@ -98,11 +104,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "type",
-        "ping_id",
-        "web_send_monotonic_ms"
-      ]
+      "required": ["type", "ping_id", "web_send_monotonic_ms"]
     },
     "ClockPong": {
       "type": "object",
@@ -185,11 +187,7 @@
               "maximum": 100
             }
           },
-          "required": [
-            "x",
-            "y",
-            "z"
-          ]
+          "required": ["x", "y", "z"]
         }
       },
       "required": [
@@ -215,28 +213,14 @@
         },
         "status": {
           "type": "string",
-          "enum": [
-            "connected",
-            "disconnected",
-            "motion_unavailable",
-            "permission_denied"
-          ]
+          "enum": ["connected", "disconnected", "motion_unavailable", "permission_denied"]
         },
         "worn_state": {
           "type": "string",
-          "enum": [
-            "worn",
-            "not_worn",
-            "unknown"
-          ]
+          "enum": ["worn", "not_worn", "unknown"]
         }
       },
-      "required": [
-        "type",
-        "stream_id",
-        "status",
-        "worn_state"
-      ]
+      "required": ["type", "stream_id", "status", "worn_state"]
     },
     "HelperError": {
       "type": "object",
@@ -256,10 +240,64 @@
           ]
         }
       },
-      "required": [
-        "type",
-        "code"
-      ]
+      "required": ["type", "code"]
+    },
+    "AlertOverlay": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "웹 → 도우미. 화면 테두리 알림 표시(show, 도우미가 5초 뒤 스스로 해제) 또는 즉시 해제(hide). 자세 값·센서 원본을 담지 않음(ADR-0005)",
+      "properties": {
+        "type": {
+          "const": "alert.overlay"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["show", "hide"]
+        },
+        "stage": {
+          "type": "integer",
+          "enum": [1, 2]
+        }
+      },
+      "required": ["type", "request_id", "action"],
+      "if": {
+        "properties": {
+          "action": {
+            "const": "show"
+          }
+        }
+      },
+      "then": {
+        "required": ["stage"]
+      },
+      "else": {
+        "not": {
+          "required": ["stage"]
+        }
+      }
+    },
+    "AlertOverlayResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "도우미 → 웹. alert.overlay 실행 결과. shown만 alert_delivery result=delivered로 기록(ADR-0005)",
+      "properties": {
+        "type": {
+          "const": "alert.overlay.result"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "result": {
+          "type": "string",
+          "enum": ["shown", "hidden", "unsupported", "failed"]
+        }
+      },
+      "required": ["type", "request_id", "result"]
     }
   }
 }

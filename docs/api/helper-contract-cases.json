@@ -134,6 +134,81 @@
         "helper_received_ms": 5000,
         "helper_sent_ms": 4999
       }
+    },
+    {
+      "id": "WS-09",
+      "schema": "AlertOverlay",
+      "valid": true,
+      "semantics_valid": true,
+      "value": {
+        "type": "alert.overlay",
+        "request_id": "10000000-0000-4000-8000-000000000002",
+        "action": "show",
+        "stage": 1
+      },
+      "notes": "1차 알림 테두리 표시"
+    },
+    {
+      "id": "WS-10",
+      "schema": "AlertOverlay",
+      "valid": true,
+      "semantics_valid": true,
+      "value": {
+        "type": "alert.overlay",
+        "request_id": "10000000-0000-4000-8000-000000000002",
+        "action": "hide"
+      },
+      "notes": "일시정지·종료 시 즉시 해제"
+    },
+    {
+      "id": "WS-11",
+      "schema": "AlertOverlay",
+      "valid": false,
+      "semantics_valid": true,
+      "value": {
+        "type": "alert.overlay",
+        "request_id": "10000000-0000-4000-8000-000000000002",
+        "action": "show"
+      },
+      "notes": "show에는 stage가 필요"
+    },
+    {
+      "id": "WS-12",
+      "schema": "AlertOverlay",
+      "valid": false,
+      "semantics_valid": true,
+      "value": {
+        "type": "alert.overlay",
+        "request_id": "10000000-0000-4000-8000-000000000002",
+        "action": "show",
+        "stage": 1,
+        "posture_level": "high"
+      },
+      "notes": "자세 값 등 정의되지 않은 필드 거부"
+    },
+    {
+      "id": "WS-13",
+      "schema": "AlertOverlayResult",
+      "valid": true,
+      "semantics_valid": true,
+      "value": {
+        "type": "alert.overlay.result",
+        "request_id": "10000000-0000-4000-8000-000000000002",
+        "result": "shown"
+      },
+      "notes": ""
+    },
+    {
+      "id": "WS-14",
+      "schema": "AlertOverlayResult",
+      "valid": false,
+      "semantics_valid": true,
+      "value": {
+        "type": "alert.overlay.result",
+        "request_id": "10000000-0000-4000-8000-000000000002",
+        "result": "seen"
+      },
+      "notes": "사용자가 봤다는 결과는 계약에 없음"
     }
   ]
 }

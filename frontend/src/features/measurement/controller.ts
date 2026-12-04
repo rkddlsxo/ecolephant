@@ -22,6 +22,9 @@ import { cameraPipeline } from './camera-pipeline';
 import { initialMeasurement, useMeasurement } from '../../state/measurement';
 import { usePreferences } from '../../state/preferences';
 
+/** No alert.overlay.result within this time counts as a failed screen-edge alert (ADR-0005). */
+const OVERLAY_RESULT_TIMEOUT_MS = 3000;
+
 const sensorCount: Record<ActiveMode, number> = { none: 0, webcam: 1, airpods: 1, combined: 2 };
 
 /**
@@ -65,6 +68,14 @@ class MeasurementController {
   private alerts = initialAlerts();
   private alertIds = new Map<number, string>();
   private confirmed = new Set<string>();
+  /** `key:stage` already counted as delivered by any channel (screen or helper overlay). */
+  private delivered = new Set<string>();
+  /** Screen-edge alert requests waiting for the helper's answer (ADR-0005). */
+  private overlayRequests = new Map<
+    string,
+    { key: number; stage: 1 | 2; timer: ReturnType<typeof setTimeout> }
+  >();
+  private overlayActive = false;
   private lastMode: ActiveMode = 'combined';
   private flushPromise: Promise<void> | null = null;
   private finishPromise: Promise<Session | undefined> | null = null;
@@ -101,6 +112,8 @@ class MeasurementController {
     this.alerts = initialAlerts();
     this.alertIds.clear();
     this.confirmed.clear();
+    this.delivered.clear();
+    this.dropOverlayRequests();
     this.lastMode = 'combined';
     this.finalTarget = null;
     this.endingFrom = null;
@@ -175,6 +188,9 @@ class MeasurementController {
       this.alerts = initialAlerts();
       this.alertIds.clear();
       this.confirmed.clear();
+      this.delivered.clear();
+      this.dropOverlayRequests();
+      airpodsLink.onOverlayResult = (requestId, result) => this.overlayResult(requestId, result);
       this.finalTarget = null;
       this.endingFrom = null;
       this.calibrationUntil = null;
@@ -221,6 +237,7 @@ class MeasurementController {
           );
         } else {
           useMeasurement.setState({ alert: command });
+          this.showOverlay(command.key, command.stage);
         }
       } else {
         this.addEvent(
@@ -255,13 +272,77 @@ class MeasurementController {
       },
       elapsed,
     );
+    this.markDelivered(key, stage, elapsed);
+  }
+
+  /** The first delivery of a stage (screen or overlay) starts the correction clock, once. */
+  private markDelivered(key: number, stage: 1 | 2, elapsed: number) {
+    const identity = `${key}:${stage}`;
+    if (this.delivered.has(identity)) return;
+    this.delivered.add(identity);
     this.alerts = confirmDelivery(this.alerts, key, stage, elapsed, true);
+  }
+
+  /**
+   * Screen-edge alert through the macOS helper (ADR-0005, proposed), so the alert is seen while
+   * another app is in front. Only with the AirPods helper dev flag and a helper run with --overlay.
+   */
+  private showOverlay(key: number, stage: 1 | 2) {
+    if (!airpodsHelperEnabled()) return;
+    const requestId = airpodsLink.requestOverlay('show', stage);
+    if (!requestId) return;
+    this.overlayActive = true;
+    const timer = setTimeout(
+      () => this.overlayResult(requestId, 'failed'),
+      OVERLAY_RESULT_TIMEOUT_MS,
+    );
+    this.overlayRequests.set(requestId, { key, stage, timer });
+  }
+
+  /** Pause and end take the border down at once (the helper also drops it on disconnect). */
+  private hideOverlay() {
+    if (!this.overlayActive) return;
+    this.overlayActive = false;
+    if (airpodsHelperEnabled()) airpodsLink.requestOverlay('hide');
+  }
+
+  private dropOverlayRequests() {
+    for (const request of this.overlayRequests.values()) clearTimeout(request.timer);
+    this.overlayRequests.clear();
+    this.overlayActive = false;
+  }
+
+  /** Records the helper's answer: only `shown` is delivered; no answer in time is failed. */
+  private overlayResult(requestId: string, result: 'shown' | 'hidden' | 'unsupported' | 'failed') {
+    const request = this.overlayRequests.get(requestId);
+    if (!request) return; // answers to hide, and late or unknown answers
+    clearTimeout(request.timer);
+    this.overlayRequests.delete(requestId);
+    if (result === 'hidden') return;
+    const alertId = this.alertIds.get(request.key);
+    const phase = useMeasurement.getState().phase;
+    if (!alertId || !['active', 'paused', 'recalibrating', 'ending'].includes(phase)) return;
+    const elapsed = this.cursor;
+    this.addEvent(
+      {
+        type: 'alert_delivery',
+        data: {
+          alert_id: alertId,
+          stage: request.stage,
+          channel: 'system',
+          result: result === 'shown' ? 'delivered' : result,
+        },
+      },
+      elapsed,
+    );
+    if (result === 'shown') this.markDelivered(request.key, request.stage, elapsed);
   }
 
   private close() {
     const result = closeAlert(this.alerts, this.cursor);
     this.alerts = result.state;
     this.commands(result.commands);
+    this.hideOverlay();
     useMeasurement.setState({ alert: null });
   }
 
