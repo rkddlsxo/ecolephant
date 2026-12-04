@@ -1927,3 +1927,132 @@ p {
   background: color-mix(in srgb, var(--color-point) 14%, white);
   border-color: transparent;
 }
+
+/* 스트레칭 가이드: 왼쪽 내 카메라(좌우 반전) + 따라 할 그림, 오른쪽 단계·타이머 */
+.stretch-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.stretch-stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-ink);
+}
+.stretch-camera {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.stretch-camera.is-off {
+  visibility: hidden;
+}
+.stretch-camera-off {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  color: var(--color-line);
+  font-size: 13px;
+}
+.stretch-figure-card {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 40%;
+  max-width: 180px;
+  padding: 8px 8px 10px;
+  border-radius: 8px;
+  background: white;
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.stretch-figure {
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stretch-figure .stretch-figure-ghost {
+  stroke: var(--color-line);
+  stroke-dasharray: 5 5;
+}
+.stretch-figure .stretch-figure-arrow {
+  stroke: var(--color-primary);
+  stroke-width: 3.5;
+}
+.stretch-figure .stretch-figure-hands {
+  fill: var(--color-ink);
+}
+.stretch-body h2 {
+  color: var(--color-ink);
+  font-size: 20px;
+}
+.stretch-plan {
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--color-ink) 60%, white);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.stretch-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  padding-left: 20px;
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.stretch-timer {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 64px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--color-tint);
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.stretch-timer strong {
+  font-size: 32px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.stretch-tip {
+  margin-bottom: 8px;
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.stretch-caution {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: color-mix(in srgb, var(--color-ink) 60%, white);
+  font-size: 13px;
+}
+.stretch-caution svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+@media (max-width: 760px) {
+  .stretch-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

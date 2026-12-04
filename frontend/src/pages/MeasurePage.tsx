@@ -1,11 +1,15 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  alertMessage,
   displayPostureLabel,
   displayPostureType,
   policy,
+  recommendStretch,
   type Level,
   type Mode,
+  type StretchAttempt,
+  type StretchRecommendation,
 } from '@ecolephant/ai';
 import {
   Bell,
@@ -27,6 +31,8 @@ import { usePolicyCheck } from '../features/measurement/policy';
 import { systemAlert } from '../features/measurement/system-alert';
 import { useMeasurement } from '../state/measurement';
 import { usePreferences } from '../state/preferences';
+import { StretchGuide } from '../features/stretching/StretchGuide';
+import { useStretchHistory } from '../features/stretching/timer';
 
 const levelLabel: Record<Level, string> = {
   normal: '정상',
@@ -58,6 +64,33 @@ export function MeasurePage() {
   const setMuted = usePreferences((value) => value.setMuted);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [selectedMode, setSelectedMode] = useState<Mode>('webcam');
+  const [stretch, setStretch] = useState<StretchRecommendation | null>(null);
+  const pausedForStretch = useRef(false);
+  const stretchAttempts = useStretchHistory((value) => value.attempts);
+  const addStretchAttempt = useStretchHistory((value) => value.add);
+  /** Stretching pauses the measurement: the movement itself would be judged as bad posture. */
+  const openStretch = (recommendation: StretchRecommendation) => {
+    if (useMeasurement.getState().phase === 'active') {
+      measurement.pause();
+      pausedForStretch.current = true;
+    }
+    setStretch(recommendation);
+  };
+  const closeStretch = (attempt: StretchAttempt | null) => {
+    if (attempt) addStretchAttempt(attempt);
+    setStretch(null);
+    if (pausedForStretch.current && useMeasurement.getState().phase === 'paused')
+      measurement.pause();
+    pausedForStretch.current = false;
+  };
+  // Leaving the page with the guide open must not leave the measurement paused.
+  useEffect(
+    () => () => {
+      if (pausedForStretch.current && useMeasurement.getState().phase === 'paused')
+        measurement.pause();
+    },
+    [],
+  );
   const running = ['starting', 'active', 'paused', 'recalibrating', 'ending'].includes(state.phase);
   const camera = state.input === 'camera';
   const pipeline = useCameraPipeline();
@@ -133,7 +166,36 @@ export function MeasurePage() {
       {!running && policyCheck.status === 'blocked' && (
         <Notice kind="error">{policyCheck.message}</Notice>
       )}
-      {state.alert && <Notice>자세 확인 · {state.alert.stage}차 알림</Notice>}
+      {state.alert &&
+        !stretch &&
+        (() => {
+          const type = state.latest?.posture_type ?? null;
+          const message = alertMessage(
+            state.alert.stage,
+            type,
+            state.latest?.active_mode ?? 'webcam',
+          );
+          const recommendation = recommendStretch(type, { attempts: stretchAttempts });
+          return (
+            <Notice>
+              <span className="measure-calibration-note">
+                <span>
+                  <strong>{message.title}</strong> · {message.body}
+                </span>
+                {recommendation && (
+                  <button
+                    type="button"
+                    className="measure-calibration-link"
+                    onClick={() => openStretch(recommendation)}
+                  >
+                    스트레칭할 시간이에요 · {recommendation.stretch.name}
+                  </button>
+                )}
+              </span>
+            </Notice>
+          );
+        })()}
+      {stretch && <StretchGuide recommendation={stretch} onClose={closeStretch} />}
       {state.phase === 'recalibrating' && (
         <Notice>
           표준 자세를 다시 등록하고 있어요. 편한 자세로 3초 동안 가만히 있어 주세요.
