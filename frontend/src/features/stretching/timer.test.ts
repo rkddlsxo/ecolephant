@@ -24,8 +24,8 @@ describe('stretch timer', () => {
   });
 
   it('remembers how far an unfinished attempt got, for an easier hold next time', () => {
-    expect(attemptFrom('neck_back_stretch', 35_000, 15, 2)).toEqual({
-      id: 'neck_back_stretch',
+    expect(attemptFrom('neck_side_stretch', 35_000, 15, 2)).toEqual({
+      id: 'neck_side_stretch',
       completed: true,
     });
     expect(attemptFrom('chin_tuck', 3_500, 5, 5)).toEqual({
