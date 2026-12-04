@@ -24,19 +24,28 @@ export function Button({
 }
 export function Toggle({
   label,
+  description,
   checked,
+  disabled = false,
   onChange,
 }: {
   label: string;
+  /** One short line under the label: what turning it on does, or why it is unavailable. */
+  description?: ReactNode;
   checked: boolean;
+  disabled?: boolean;
   onChange: (value: boolean) => void;
 }) {
   return (
-    <label className="toggle-label">
-      <span>{label}</span>
+    <label className={`toggle-label ${disabled ? 'is-disabled' : ''}`}>
+      <span className="toggle-text">
+        <span className="toggle-name">{label}</span>
+        {description && <span className="toggle-description">{description}</span>}
+      </span>
       <Switch.Root
         className="switch"
         checked={checked}
+        disabled={disabled}
         onCheckedChange={onChange}
         aria-label={label}
       >

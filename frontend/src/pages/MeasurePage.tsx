@@ -8,18 +8,17 @@ import {
   type StretchAttempt,
   type StretchRecommendation,
 } from '@ecolephant/ai';
-import {
-  Bell,
-  BellOff,
-  CameraOff,
-  Crosshair,
-  Gauge,
-  HardDriveUpload,
-  History,
-  Timer,
-} from 'lucide-react';
+import { CameraOff, Crosshair, Gauge, HardDriveUpload, History, Timer } from 'lucide-react';
 import { Select } from '../components/Select';
-import { Button, ErrorState, formatDuration, Modal, modeLabel, Notice } from '../components/ui';
+import {
+  Button,
+  ErrorState,
+  formatDuration,
+  Modal,
+  modeLabel,
+  Notice,
+  Toggle,
+} from '../components/ui';
 import { stopBackgroundCamera, useBackgroundCamera } from '../features/camera/background-camera';
 import { airpodsHelperEnabled, useAirPods } from '../features/measurement/airpods/airpods-link';
 import { useCameraPipeline } from '../features/measurement/camera-pipeline';
@@ -52,9 +51,23 @@ export function MeasurePage() {
   const muted = usePreferences((value) => value.muted);
   const setMuted = usePreferences((value) => value.setMuted);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [notifyPermission, setNotifyPermission] = useState(() => systemAlert.permission());
+  /** Browser notification permission is asked only from a click (start, or turning alerts on). */
+  const askNotifyPermission = () => {
+    if (systemAlert.permission() === 'default')
+      void systemAlert.requestPermission().then(setNotifyPermission);
+  };
+  // Site settings can change while the page is open: read the permission again on focus.
+  useEffect(() => {
+    const refresh = () => setNotifyPermission(systemAlert.permission());
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, []);
   const [selectedMode, setSelectedMode] = useState<Mode>('webcam');
   const [stretch, setStretch] = useState<StretchRecommendation | null>(null);
   const miniOpen = useMiniWindow((value) => value.open);
+  const turtleFilter = usePreferences((value) => value.turtleFilter);
+  const setTurtleFilter = usePreferences((value) => value.setTurtleFilter);
   const pausedForStretch = useRef(false);
   const stretchAttempts = useStretchHistory((value) => value.attempts);
   const addStretchAttempt = useStretchHistory((value) => value.add);
@@ -293,9 +306,7 @@ export function MeasurePage() {
                 airpods.calibrating
               }
               onClick={() => {
-                // Browser notification permission is asked only from a click.
-                if (!muted && systemAlert.permission() === 'default')
-                  void systemAlert.requestPermission();
+                if (!muted) askNotifyPermission();
                 void measurement.start(mode).catch(() => undefined);
               }}
             >
@@ -338,7 +349,7 @@ export function MeasurePage() {
               측정 정리
             </Button>
           )}
-          {/* 오른쪽 끝: 저장된 기록(방금 저장한 세션이 있으면 그 상세) · 알림 켜기/끄기 */}
+          {/* 오른쪽 끝: 저장된 기록(방금 저장한 세션이 있으면 그 상세) */}
           <span className="measure-actions-end">
             {state.phase === 'completed' && state.session ? (
               <Link
@@ -355,22 +366,6 @@ export function MeasurePage() {
                 저장된 기록 보러가기
               </Link>
             )}
-            {running && camera && miniWindowSupported() && (
-              <Button
-                variant="ghost"
-                onClick={() => (miniOpen ? closeMiniWindow() : void openMiniWindow())}
-              >
-                {miniOpen ? '미니 카메라 닫기' : '미니 카메라'}
-              </Button>
-            )}
-            <Button variant="ghost" className="measure-mute" onClick={() => setMuted(!muted)}>
-              {muted ? (
-                <Bell size={16} aria-hidden="true" />
-              ) : (
-                <BellOff size={16} aria-hidden="true" />
-              )}
-              {muted ? '알림 켜기' : '알림 끄기'}
-            </Button>
           </span>
         </div>
         {state.phase === 'starting' && (
@@ -379,6 +374,42 @@ export function MeasurePage() {
           </p>
         )}
         {state.memoryFull && <Notice kind="error">저장 연결을 확인해 주세요.</Notice>}
+      </section>
+      <section className="measure-settings" aria-label="측정 설정">
+        <div className="measure-toggles">
+          <Toggle
+            label="알림"
+            description={
+              !muted && notifyPermission === 'denied'
+                ? '브라우저 알림이 막혀 있어 이 화면에서만 알려 드려요'
+                : '자세가 오래 무너지면 알려 드려요'
+            }
+            checked={!muted}
+            onChange={(on) => {
+              if (on) askNotifyPermission();
+              setMuted(!on);
+            }}
+          />
+          <Toggle
+            label="미니 카메라"
+            description={
+              !miniWindowSupported()
+                ? 'Chrome·Edge에서만 쓸 수 있어요'
+                : running && camera
+                  ? '다른 창 위에 작은 카메라 창을 띄워요'
+                  : '카메라로 측정하는 동안 켤 수 있어요'
+            }
+            checked={miniOpen}
+            disabled={!miniWindowSupported() || !(running && camera)}
+            onChange={(on) => (on ? void openMiniWindow() : closeMiniWindow())}
+          />
+          <Toggle
+            label="거북이 필터"
+            description="오래 나쁜 자세면 내 모습에 거북이가 올라와요"
+            checked={turtleFilter}
+            onChange={setTurtleFilter}
+          />
+        </div>
       </section>
       <Modal
         open={state.missingSession && confirmDiscard}
