@@ -2158,3 +2158,172 @@ body:has(.mini-window-root) {
     animation: none;
   }
 }
+
+/* 자세 확인 페이지(측정 전·중 같은 배치): 왼쪽 내 화면 + 가이드·상태, 오른쪽 표준 자세 대비 막대 */
+.live-camera {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.live-camera-stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background: var(--color-ink);
+}
+.live-camera-stage.level-caution {
+  border-color: #f59e0b;
+}
+.live-camera-stage.level-high {
+  border-color: #ef4444;
+}
+.live-camera-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.live-camera-stage .guide-silhouette {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.live-camera-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  color: var(--color-line);
+  font-size: 14px;
+  text-align: center;
+}
+.live-camera-status {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.6);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.live-camera-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.6);
+  color: white;
+  font-size: 13px;
+  text-align: center;
+}
+.live-camera-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.live-camera-side h2 {
+  color: var(--color-ink);
+  font-size: 16px;
+}
+.live-meter-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.live-meter-level {
+  font-weight: 600;
+}
+.live-meter-level.level-caution {
+  color: #b45309;
+}
+.live-meter-level.level-high {
+  color: #b91c1c;
+}
+.live-meter-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-tint);
+}
+.live-meter-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 5px;
+  background: #22c55e;
+  transition: width 0.3s ease;
+}
+.live-meter-fill.level-caution {
+  background: #f59e0b;
+}
+.live-meter-fill.level-high {
+  background: #ef4444;
+}
+.live-meter-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--color-ink);
+  opacity: 0.35;
+}
+.live-meter-mark.is-high {
+  opacity: 0.7;
+}
+.live-camera-angle {
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.live-camera-angle strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.live-camera-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: color-mix(in srgb, var(--color-ink) 60%, white);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.live-camera-note .button-row {
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-meter-fill {
+    transition: none;
+  }
+}
+@media (max-width: 760px) {
+  .live-camera {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.live-camera-status.level-caution {
+  background: rgb(180 83 9 / 0.85);
+}
+.live-camera-status.level-high {
+  background: rgb(185 28 28 / 0.85);
+}
+.live-camera-status.level-normal {
+  background: rgb(21 128 61 / 0.8);
+}
