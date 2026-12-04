@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { backgroundMode } from '../measurement/background-probe';
-import { holdCamera, shouldKeepCamera, takeHeldCamera } from './background-camera';
+import {
+  holdCamera,
+  setPreviewStream,
+  shouldKeepCamera,
+  takeHeldCamera,
+} from './background-camera';
 
 export type CameraStatus = 'idle' | 'requesting' | 'playing' | 'stopped' | 'error';
 const initialMessage = '카메라 켜기를 누르면 브라우저에서 권한을 요청합니다.';
@@ -52,12 +57,13 @@ export function useWebcam({ keepWhenHidden = false }: { keepWhenHidden?: boolean
     removeTrackListener.current = null;
     const stream = streamRef.current;
     streamRef.current = null;
+    if (keepWhenHidden) setPreviewStream(null, stream);
     stream?.getTracks().forEach((track) => track.stop());
     if (videoRef.current) {
       videoRef.current.pause();
       videoRef.current.srcObject = null;
     }
-  }, []);
+  }, [keepWhenHidden]);
 
   const stop = useCallback(
     (reason = '카메라를 껐어요. 다시 켜려면 버튼을 눌러 주세요.') => {
@@ -96,6 +102,8 @@ export function useWebcam({ keepWhenHidden = false }: { keepWhenHidden?: boolean
       );
       setStatus('playing');
       setMessage(keepWhenHidden ? playingInBackgroundMessage : playingMessage);
+      // An analysis preview feeds the measurement: let the extra views show the same stream.
+      if (keepWhenHidden) setPreviewStream(streamRef.current);
     },
     [keepWhenHidden],
   );
