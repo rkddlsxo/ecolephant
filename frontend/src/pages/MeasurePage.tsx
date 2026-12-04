@@ -24,6 +24,7 @@ import { airpodsHelperEnabled, useAirPods } from '../features/measurement/airpod
 import { useCameraPipeline } from '../features/measurement/camera-pipeline';
 import { measurement } from '../features/measurement/controller';
 import { usePolicyCheck } from '../features/measurement/policy';
+import { systemAlert } from '../features/measurement/system-alert';
 import { useMeasurement } from '../state/measurement';
 import { usePreferences } from '../state/preferences';
 
@@ -239,7 +240,12 @@ export function MeasurePage() {
                 pipeline.calibrating ||
                 airpods.calibrating
               }
-              onClick={() => void measurement.start(mode).catch(() => undefined)}
+              onClick={() => {
+                // Browser notification permission is asked only from a click.
+                if (!muted && systemAlert.permission() === 'default')
+                  void systemAlert.requestPermission();
+                void measurement.start(mode).catch(() => undefined);
+              }}
             >
               {policyCheck.status === 'loading'
                 ? '정책 확인 중'

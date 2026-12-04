@@ -15,6 +15,7 @@ vi.mock('../../api/query', () => ({ queryClient: { invalidateQueries: mocks.inva
 import { measurement } from './controller';
 import { cameraPipeline } from './camera-pipeline';
 import { airpodsLink } from './airpods/airpods-link';
+import { systemAlert } from './system-alert';
 import { initialMeasurement, useMeasurement } from '../../state/measurement';
 
 describe('synthetic session flow', () => {
@@ -529,6 +530,8 @@ describe('screen-edge alert through the macOS helper (ADR-0005)', () => {
 
   /** Fake helper: answers each show at once with `answer`, or never when it is null. */
   function fakeHelper(answer: 'shown' | 'unsupported' | 'failed' | null) {
+    // Browser notifications are tested on their own below.
+    vi.spyOn(systemAlert, 'show').mockResolvedValue(null);
     const requests: { action: string; stage?: number; id: string }[] = [];
     vi.spyOn(airpodsLink, 'requestOverlay').mockImplementation(
       (action: 'show' | 'hide', stage?: 1 | 2) => {
@@ -576,5 +579,93 @@ describe('screen-edge alert through the macOS helper (ADR-0005)', () => {
     await measurement.finish();
 
     expect(systemEvents()).toEqual([[1, 'unsupported']]);
+  });
+});
+
+describe('browser system notification for users without the helper', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-01T00:00:00Z'));
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    useMeasurement.setState({ ...initialMeasurement, scenario: 'high' }, true);
+    mocks.api.create.mockImplementation(async (body) => ({
+      id: 'test-session',
+      started_at: body.started_at,
+    }));
+    mocks.api.samples.mockImplementation(async (_id, batch) => ({
+      accepted_count: batch.length,
+      duplicate_count: 0,
+      acknowledged_through_seq: batch.at(-1).seq,
+    }));
+    mocks.api.events.mockImplementation(async (_id, batch) => ({
+      accepted_count: batch.length,
+      duplicate_count: 0,
+      acknowledged_through_event_seq: batch.at(-1).event_seq,
+    }));
+    mocks.api.complete.mockImplementation(async (_id, body) => ({
+      id: 'test-session',
+      status: 'completed',
+      ...body,
+    }));
+    mocks.invalidateQueries.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.clearAllMocks();
+    vi.restoreAllMocks();
+  });
+
+  const systemEvents = () =>
+    mocks.api.events.mock.calls
+      .flatMap((call) => call[1])
+      .filter((event) => event.type === 'alert_delivery' && event.data.channel === 'system')
+      .map((event) => [event.data.stage, event.data.result]);
+
+  it('notifies only while another app or window is in front and records the result', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    const show = vi.spyOn(systemAlert, 'show').mockResolvedValue('delivered');
+    await measurement.start('webcam');
+    await vi.advanceTimersByTimeAsync(25_000);
+    await measurement.finish();
+
+    expect(show).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ body: expect.stringContaining('스트레칭할 시간이에요') }),
+    );
+    expect(systemEvents()).toEqual([[1, 'delivered']]);
+  });
+
+  it('stays quiet while the user is looking at the page', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    const show = vi.spyOn(systemAlert, 'show').mockResolvedValue('delivered');
+    await measurement.start('webcam');
+    await vi.advanceTimersByTimeAsync(25_000);
+    await measurement.finish();
+
+    expect(show).not.toHaveBeenCalled();
+    expect(systemEvents()).toEqual([]);
+  });
+
+  it('records denied after the user refused the permission', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    vi.spyOn(systemAlert, 'show').mockResolvedValueOnce('denied');
+    await measurement.start('webcam');
+    await vi.advanceTimersByTimeAsync(25_000);
+    await measurement.finish();
+    expect(systemEvents()).toEqual([[1, 'denied']]);
+  });
+
+  it('takes the notification down when measuring pauses', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    vi.spyOn(systemAlert, 'show').mockResolvedValue('delivered');
+    const close = vi.spyOn(systemAlert, 'close');
+    await measurement.start('webcam');
+    await vi.advanceTimersByTimeAsync(25_000);
+    close.mockClear();
+    measurement.pause();
+    expect(close).toHaveBeenCalled();
+    await measurement.finish();
   });
 });

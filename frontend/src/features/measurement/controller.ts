@@ -1,11 +1,13 @@
 import {
   advanceAlerts,
+  alertMessage,
   closeAlert,
   confirmDelivery,
   demoObservation,
   deriveWindow,
   initialAlerts,
   policy,
+  recommendStretch,
 } from '@ecolephant/ai';
 import type { ActiveMode, AlertCommand, DerivedWindow, Mode } from '@ecolephant/ai';
 import { api, errorMessage, isMissingSession } from '../../api/client';
@@ -18,6 +20,7 @@ import {
   startProblem,
 } from './airpods/airpods-link';
 import { backgroundProbe } from './background-probe';
+import { pageOutOfView, systemAlert, type SystemAlertResult } from './system-alert';
 import { cameraPipeline } from './camera-pipeline';
 import { initialMeasurement, useMeasurement } from '../../state/measurement';
 import { usePreferences } from '../../state/preferences';
@@ -238,6 +241,7 @@ class MeasurementController {
         } else {
           useMeasurement.setState({ alert: command });
           this.showOverlay(command.key, command.stage);
+          this.showSystemAlert(command.key, command.stage);
         }
       } else {
         this.addEvent(
@@ -247,6 +251,7 @@ class MeasurementController {
           },
           command.elapsedMs,
         );
+        systemAlert.close();
         useMeasurement.setState({ alert: null });
       }
     }
@@ -299,6 +304,41 @@ class MeasurementController {
     this.overlayRequests.set(requestId, { key, stage, timer });
   }
 
+  /**
+   * Browser system notification, only while the page is out of view (another app, tab or
+   * window in front). The on-page alert covers the visible case. Nothing is recorded when the
+   * permission was never asked.
+   */
+  private showSystemAlert(key: number, stage: 1 | 2) {
+    if (!pageOutOfView()) return;
+    // Team wording (ai/src/alert-messages.ts) plus the stretch to try. Posture type only, no values.
+    const latest = useMeasurement.getState().latest;
+    const type = latest?.posture_type ?? null;
+    const message = alertMessage(stage, type, latest?.active_mode ?? 'webcam');
+    const stretch = recommendStretch(type);
+    const text = {
+      title: message.title,
+      body: stretch
+        ? `${message.body} 스트레칭할 시간이에요: ${stretch.stretch.name}`
+        : message.body,
+    };
+    void systemAlert.show(stage, text).then((result) => {
+      if (result) this.recordSystemAlert(key, stage, result);
+    });
+  }
+
+  private recordSystemAlert(key: number, stage: 1 | 2, result: SystemAlertResult) {
+    const alertId = this.alertIds.get(key);
+    const phase = useMeasurement.getState().phase;
+    if (!alertId || !['active', 'paused', 'recalibrating', 'ending'].includes(phase)) return;
+    const elapsed = this.cursor;
+    this.addEvent(
+      { type: 'alert_delivery', data: { alert_id: alertId, stage, channel: 'system', result } },
+      elapsed,
+    );
+    if (result === 'delivered') this.markDelivered(key, stage, elapsed);
+  }
+
   /** Pause and end take the border down at once (the helper also drops it on disconnect). */
   private hideOverlay() {
     if (!this.overlayActive) return;
@@ -343,6 +383,7 @@ class MeasurementController {
     this.alerts = result.state;
     this.commands(result.commands);
     this.hideOverlay();
+    systemAlert.close();
     useMeasurement.setState({ alert: null });
   }
 
