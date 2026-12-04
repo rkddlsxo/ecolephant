@@ -85,15 +85,22 @@ class Day4LLMGatewayPatternsTest(unittest.TestCase):
         down = normalize_v3_posture_issue("head_down")
         comb = normalize_v3_posture_issue("combined")
         self.assertEqual(down["display_type"], "head_down")
-        self.assertEqual(comb["display_type"], "head_down")
+        self.assertEqual(comb, down)
         self.assertEqual(down["label"], "고개 숙임")
-        self.assertIn("목 뒤 늘이기", down["stretch"])
+        self.assertIn("가슴 열고 날개뼈 모으기", down["stretch"])
+        self.assertIn("목 옆·대각선 스트레칭", down["stretch"])
+        self.assertIn("화면을 눈높이까지", down["stretch"])
+        self.assertNotIn("목 뒤 늘이기", down["stretch"])
 
         # chin_forward는 '고개 앞으로 쏠림' + '턱 당기기'
         fwd = normalize_v3_posture_issue("chin_forward")
         self.assertEqual(fwd["display_type"], "chin_forward")
         self.assertEqual(fwd["label"], "고개 앞으로 쏠림")
         self.assertIn("턱 당기기", fwd["stretch"])
+
+        for issue in (down, fwd):
+            self.assertIn("공통 루틴의 목 반원 돌리기", issue["stretch"])
+            self.assertIn("앞쪽 반원만", issue["stretch"])
 
 
 if __name__ == "__main__":
