@@ -13,14 +13,13 @@ prometheus.scrape "host_metrics" {
   forward_to      = [prometheus.remote_write.local.receiver]
 }
 
-prometheus.exporter.cadvisor "containers" {
-  docker_host = "unix:///var/run/docker.sock"
-  docker_only = true
-}
-
+// Windows Docker Desktop(WSL2)과 Linux EC2 모두에서 컨테이너별 CPU·메모리를 안정적으로 수집하기 위해
+// Docker Engine API(/var/run/docker.sock) 기반 docker-stats-exporter를 10초마다 스크랩해 Prometheus로 전송합니다.
 prometheus.scrape "container_metrics" {
-  targets         = prometheus.exporter.cadvisor.containers.targets
-  scrape_interval = "15s"
+  targets = [
+    { "__address__" = "docker-stats-exporter:9108" },
+  ]
+  scrape_interval = "10s"
   forward_to      = [prometheus.remote_write.local.receiver]
 }
 

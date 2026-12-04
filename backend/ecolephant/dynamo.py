@@ -159,7 +159,19 @@ class DynamoRepository:
         return [json.loads(item["body"])["session"] for item in self.query("owner#" + owner, "session#") if not item.get("deleted")]
 
     def load_many(self, owner, session_ids):
-        return [self.load(owner, session_id) for session_id in session_ids]
+        """[k6 동시 부하 테스트로 발견한 TOCTOU 레이스 컨디션 방어]
+        list() 직후 load()를 도는 0.001초 사이에 다른 동시 요청이 세션을 삭제(404)하더라도
+        통계 조회 전체가 실패하지 않도록 삭제된 세션만 안전하게 건너뜁니다.
+        """
+        records = []
+        for session_id in session_ids:
+            try:
+                records.append(self.load(owner, session_id))
+            except ApiError as exc:
+                if exc.status == 404:
+                    continue
+                raise
+        return records
 
     def commit(self, owner, record, samples=(), events=(), timeline_buckets=()):
         session_id, revision = record["session"]["id"], record["revision"]

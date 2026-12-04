@@ -29,3 +29,23 @@ class DynamoRetryErrors(unittest.TestCase):
 
     def test_deleted_session_still_reports_its_conflict(self):
         self.verify_failure(ApiError(404, 'not_found', 'deleted'), 409, 'deleted_session')
+
+    def test_load_many_skips_concurrently_deleted_session_404(self):
+        self.repository.load = Mock(side_effect=[
+            {'session': {'id': 's1'}},
+            ApiError(404, 'not_found', 'deleted'),
+            {'session': {'id': 's3'}},
+        ])
+        records = self.repository.load_many('owner', ['s1', 's2', 's3'])
+        self.assertEqual([r['session']['id'] for r in records], ['s1', 's3'])
+
+    def test_load_many_preserves_concurrent_write_409_and_storage_503(self):
+        self.repository.load = Mock(side_effect=ApiError(409, 'concurrent_write', 'retry'))
+        with self.assertRaises(ApiError) as caught_409:
+            self.repository.load_many('owner', ['s1'])
+        self.assertEqual((caught_409.exception.status, caught_409.exception.code), (409, 'concurrent_write'))
+
+        self.repository.load = Mock(side_effect=ApiError(503, 'storage_unavailable', 'temporary'))
+        with self.assertRaises(ApiError) as caught_503:
+            self.repository.load_many('owner', ['s1'])
+        self.assertEqual((caught_503.exception.status, caught_503.exception.code), (503, 'storage_unavailable'))
