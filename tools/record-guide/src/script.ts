@@ -7,7 +7,8 @@
  */
 
 /** Labels known to tools/pose-compare/judge.py, plus `free` (unscripted, scored by side CVA only). */
-export type SegmentLabel = 'upright' | 'chin_forward' | 'head_down' | 'combined' | 'turn' | 'free';
+export type SegmentLabel =
+  'upright' | 'chin_forward' | 'head_down' | 'combined' | 'turn' | 'trunk_lean' | 'free';
 
 export interface ScriptStep {
   label: SegmentLabel;
@@ -62,6 +63,41 @@ export const defaultScript: ScriptStep[] = [
   step('turn', 10, '고개를 좌우로 돌리며 말해 보세요', '돌리기·말하기'),
   step('free', 120, '이제 자유롭게, 평소처럼 타이핑하며 앉아 있으세요', '지시 없음 2분'),
 ];
+
+/**
+ * AirPods check (2026-12-05, `?script=airpods`): the default script plus two trunk movements with
+ * the neck kept still, where the AirPods angle (head tilt against gravity) may react although the
+ * neck does not. The first prompt asks for a double nod right after the beep, so the AirPods
+ * recording can be lined up with the videos (tools/pose-compare/evaluate_airpods.py). The free part
+ * is one minute to keep the session short. About 4 minutes 50 seconds.
+ */
+export const airpodsScript: ScriptStep[] = [
+  step(
+    'upright',
+    10,
+    '삐 소리가 나면 고개를 아래로 두 번 빠르게 끄덕인 뒤, 등을 등받이에 붙이고 바른 자세로 화면을 보세요',
+    '기준',
+  ),
+  ...defaultScript.slice(1, 12),
+  step('upright', 10, '바른 자세로 돌아오세요'),
+  step(
+    'trunk_lean',
+    10,
+    '목은 그대로 두고, 등받이에 편하게 기대어 뒤로 젖혀 앉으세요',
+    '뒤로 기대기',
+  ),
+  step('upright', 10, '바른 자세로 돌아오세요'),
+  step('trunk_lean', 10, '등을 떼고, 목은 그대로 둔 채 몸통만 앞으로 기울이세요', '몸통 앞으로'),
+  step('upright', 10, '바른 자세로 돌아오세요'),
+  step('free', 60, '이제 자유롭게, 평소처럼 타이핑하며 앉아 있으세요', '지시 없음 1분'),
+];
+
+/** `?script=airpods` picks the AirPods check script; anything else keeps the default. */
+export function scriptFor(search: string): { name: string; steps: ScriptStep[] } {
+  return new URLSearchParams(search).get('script') === 'airpods'
+    ? { name: 'airpods', steps: airpodsScript }
+    : { name: 'default', steps: defaultScript };
+}
 
 export function planSchedule(
   script: readonly ScriptStep[] = defaultScript,
