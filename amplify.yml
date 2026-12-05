@@ -12,6 +12,7 @@ applications:
         build:
           commands:
             - npm run contracts:check
+            - npm run pose:assets
             - npm run build
       artifacts:
         baseDirectory: frontend/dist
