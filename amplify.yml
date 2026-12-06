@@ -21,3 +21,5 @@ applications:
       cache:
         paths:
           - node_modules/**/*
+          # 자동 배포 속도가 빨라지고, 발표/데모데이 직전 외부 google CDN이 잠깐 흔들려도 캐시된 모델로 빌드가 안깨짐
+          - frontend/public/mediapipe/**/*
