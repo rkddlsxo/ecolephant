@@ -35,3 +35,13 @@ groups:
           summary: "루트 디스크 여유 공간 15% 미만"
           description: "루트 파일시스템 여유 공간이 15% 미만입니다. 도커 이미지 정리 및 14일 보관 주기를 점검하세요."
 
+      - alert: BackendContainerHighMemory
+        expr: container_memory_working_set_bytes{service="backend"} > 300 * 1024 * 1024
+        for: 5m
+        labels:
+          severity: warning
+          project: ecolephant
+        annotations:
+          summary: "백엔드 컨테이너 메모리 사용량 300MB 초과"
+          description: "5분 이상 백엔드 컨테이너 메모리 사용량이 300MB를 초과했습니다."
+
