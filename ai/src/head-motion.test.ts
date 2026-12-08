@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headFlexionDeg } from './head-motion';
+import { formatTiltDeg, headFlexionDeg, headTiltDeg } from './head-motion';
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -32,5 +32,33 @@ describe('head flexion normalization', () => {
       ok: false,
       reason: 'invalid_input',
     });
+  });
+});
+
+describe('screen-only head tilt (2026-12-08)', () => {
+  it('shows head down as negative and head up as positive, with the device sign', () => {
+    // sign -1 (measured 2026-12-05): head down makes the pitch smaller
+    expect(headTiltDeg(rad(-25), 0, -1)).toBeCloseTo(-25, 9);
+    expect(headTiltDeg(rad(10), 0, -1)).toBeCloseTo(10, 9);
+    // the judgement angle for the same samples stays 0..90
+    const down = headFlexionDeg(rad(-25), 0, -1);
+    expect(down.ok && down.deg).toBeCloseTo(25, 9);
+    expect(headFlexionDeg(rad(10), 0, -1)).toEqual({ ok: true, deg: 0 });
+  });
+
+  it('shows 0 within the dead zone and nothing beyond 90°', () => {
+    expect(headTiltDeg(rad(-1.5), 0, -1)).toBe(0);
+    expect(headTiltDeg(rad(1.9), 0, -1)).toBe(0);
+    expect(headTiltDeg(rad(-1.5), 0, -1, 0)).toBeCloseTo(-1.5, 9);
+    expect(headTiltDeg(rad(-90), 0, -1)).toBeCloseTo(-90, 9);
+    expect(headTiltDeg(rad(-91), 0, -1)).toBeNull();
+    expect(headTiltDeg(Number.NaN, 0)).toBeNull();
+  });
+
+  it('formats with an explicit + and a minus sign', () => {
+    expect(formatTiltDeg(10.4)).toBe('+10°');
+    expect(formatTiltDeg(-34.6)).toBe('\u221235°');
+    expect(formatTiltDeg(0)).toBe('0°');
+    expect(formatTiltDeg(-0.4)).toBe('0°');
   });
 });

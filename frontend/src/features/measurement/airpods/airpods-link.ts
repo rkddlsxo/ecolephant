@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   advancePitchCalibration,
   headFlexionDeg,
+  headTiltDeg,
   initialPitchCalibration,
   median,
 } from '@ecolephant/ai';
@@ -30,8 +31,8 @@ import {
  * browser's performance.now() clock, kept for 10 s, and turned into a head flexion angle against
  * a 3 s upright baseline taken for each wearing (ai/src/airpods-calibration.ts).
  *
- * The pitch axis sign is NOT verified yet (DEC-003): it is a setting (`?airpods-sign=-1`) until
- * the 5-minute axis check in tools/airpods-helper/README.md decides it.
+ * Pitch axis sign (DEC-003): measured on 2026-12-05 (2 people × 2 sessions) — head down makes the
+ * pitch smaller, so the default is −1. `?airpods-sign=1` still overrides it for another device.
  * Pitch samples stay in memory on this device and are never sent to the backend.
  */
 
@@ -73,11 +74,11 @@ export function airpodsHelperEnabled(
   return (flag ?? stored(flagKey)) === 'helper';
 }
 
-/** Pitch sign until DEC-003 measures it: `?airpods-sign=-1` or `1` (default 1, unverified). */
+/** Pitch sign: `?airpods-sign=1` or `-1`, remembered for the tab (default −1, measured 2026-12-05). */
 export function airpodsSign(search: string = currentSearch()): 1 | -1 {
   const flag = new URLSearchParams(search).get('airpods-sign');
   if (flag === '1' || flag === '-1') remember(signKey, flag);
-  return (flag ?? stored(signKey)) === '-1' ? -1 : 1;
+  return (flag ?? stored(signKey)) === '1' ? 1 : -1;
 }
 
 export const defaultHelperUrl = 'ws://127.0.0.1:8765';
@@ -166,8 +167,10 @@ export interface AirPodsView {
   progress: number;
   lastRestart: PitchRestart | null;
   hasBaseline: boolean;
-  /** Latest flexion against the baseline (degrees), for the status line only. */
+  /** Latest flexion against the baseline (degrees, 0..90 as judged), for the status line only. */
   flexionDeg: number | null;
+  /** Latest signed tilt for the screen: head down negative, head up positive (headTiltDeg). */
+  tiltDeg: number | null;
   /** Missing sequence numbers so far (reported, never filled in). */
   gaps: number;
   rttMs: number | null;
@@ -187,9 +190,10 @@ export const initialAirPodsView: AirPodsView = {
   lastRestart: null,
   hasBaseline: false,
   flexionDeg: null,
+  tiltDeg: null,
   gaps: 0,
   rttMs: null,
-  sign: 1,
+  sign: -1,
   overlay: false,
 };
 
@@ -246,7 +250,7 @@ export class AirPodsLink {
   private samples: Sample[] = [];
   private calibration: PitchCalibrationState | null = null;
   private baselineRad: number | null = null;
-  private sign: 1 | -1 = 1;
+  private sign: 1 | -1 = -1;
   private overlay = false;
   private timers: unknown[] = [];
   /** Results of alert.overlay requests, for the measurement controller to record. */
@@ -309,7 +313,7 @@ export class AirPodsLink {
   }
 
   /** Opens the connection. The pairing code is kept in memory only (never in the URL). */
-  connect(url: string, pairingToken: string, sign: 1 | -1 = 1) {
+  connect(url: string, pairingToken: string, sign: 1 | -1 = -1) {
     this.disconnect();
     this.sign = sign;
     if (!isLoopbackHelperUrl(url))
@@ -466,7 +470,7 @@ export class AirPodsLink {
           worn: message.worn_state,
           hasBaseline: this.baselineRad !== null,
           ...(lost
-            ? { status: 'sensor_lost' as const, flexionDeg: null }
+            ? { status: 'sensor_lost' as const, flexionDeg: null, tiltDeg: null }
             : useAirPods.getState().status === 'sensor_lost'
               ? { status: this.offset === null ? ('syncing' as const) : ('streaming' as const) }
               : {}),
@@ -494,9 +498,14 @@ export class AirPodsLink {
           this.baselineRad === null
             ? null
             : headFlexionDeg(sample.pitchRad, this.baselineRad, this.sign);
+        const tilt =
+          this.baselineRad === null
+            ? null
+            : headTiltDeg(sample.pitchRad, this.baselineRad, this.sign);
         this.publish({
           gaps: this.gaps,
           flexionDeg: flexion && flexion.ok ? Math.round(flexion.deg * 10) / 10 : null,
+          tiltDeg: tilt === null ? null : Math.round(tilt * 10) / 10,
         });
         return;
       }

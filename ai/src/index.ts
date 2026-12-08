@@ -23,7 +23,7 @@ export {
   median,
 } from './calibration';
 export type { CalibrationOptions, CalibrationRestart, CalibrationState } from './calibration';
-export { headFlexionDeg } from './head-motion';
+export { formatTiltDeg, headFlexionDeg, headTiltDeg, TILT_DEAD_ZONE_DEG } from './head-motion';
 export type { FlexionFailure, FlexionResult } from './head-motion';
 export {
   defaultCameraWindowOptions,

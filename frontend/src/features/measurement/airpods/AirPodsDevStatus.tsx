@@ -1,3 +1,4 @@
+import { formatTiltDeg } from '@ecolephant/ai';
 import { Headphones } from 'lucide-react';
 import { Button } from '../../../components/ui';
 import {
@@ -29,10 +30,10 @@ export function AirPodsDevStatus() {
         {view.sampleRateHz !== null && ` · ${view.sampleRateHz}Hz`}
         {view.rttMs !== null && ` · 왕복 ${view.rttMs}ms`}
         {view.calibrating && ` · 기준 측정 ${Math.round(view.progress * 100)}%`}
-        {view.hasBaseline && view.flexionDeg !== null && ` · 고개 숙임 ${view.flexionDeg}°`}
-        {view.hasBaseline && view.flexionDeg === null && ' · 기준 저장됨'}
+        {view.hasBaseline && view.tiltDeg !== null && ` · 고개 각도 ${formatTiltDeg(view.tiltDeg)}`}
+        {view.hasBaseline && view.tiltDeg === null && ' · 기준 저장됨'}
         {view.gaps > 0 && ` · 빠진 값 ${view.gaps}개`}
-        {` · 축 부호 ${view.sign > 0 ? '+1' : '−1'}(검증 전)`}
+        {` · 축 부호 ${view.sign > 0 ? '+1' : '−1'}`}
         {view.lastRestart && (
           <span className="field-error"> {pitchRestartLabel[view.lastRestart]}</span>
         )}

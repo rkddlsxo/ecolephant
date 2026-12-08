@@ -1,9 +1,10 @@
 import { useEffect, type ReactNode, type RefObject } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Button } from '../../components/ui';
-import { guideLabel, policy, type Level } from '@ecolephant/ai';
+import { formatTiltDeg, guideLabel, policy, type Level } from '@ecolephant/ai';
 import { useMeasurement } from '../../state/measurement';
 import { useWebcam } from '../camera/useWebcam';
+import { useAirPods } from './airpods/airpods-link';
 import { cameraPipeline, useCameraPipeline } from './camera-pipeline';
 import { GuideSilhouette } from './GuideSilhouette';
 import { levelLabel, postureLabel } from './labels';
@@ -105,6 +106,8 @@ interface Layout {
   drop: number | null;
   noseDrop: number | null;
   angle?: number | null;
+  /** Live AirPods tilt for the screen: head down negative, head up positive (2026-12-08). */
+  tilt?: number | null;
   /** Under the bars: what they mean now, and the next step. */
   footer: ReactNode;
   /** Drawn over the picture (the turtle filter while measuring). */
@@ -173,7 +176,7 @@ function PostureView(props: Layout) {
         )}
         {props.angle != null && (
           <p className="live-camera-angle">
-            고개 숙임 <strong>{Math.round(props.angle)}°</strong> · AirPods로 측정
+            고개 각도 <strong>{formatTiltDeg(props.tilt ?? -props.angle)}</strong> · AirPods로 측정
           </p>
         )}
         <div className="live-camera-note">{props.footer}</div>
@@ -218,6 +221,10 @@ export function LiveCamera() {
 
   const paused = state.phase === 'paused' || state.phase === 'recalibrating';
   const latest = paused ? null : state.latest;
+  // Whole degrees only, so the view re-renders when the shown number changes, not per sample.
+  const tilt = useAirPods((v) =>
+    v.hasBaseline && v.tiltDeg !== null ? Math.round(v.tiltDeg) : null,
+  );
   const status = paused
     ? state.phase === 'paused'
       ? '일시정지'
@@ -247,6 +254,7 @@ export function LiveCamera() {
         drop={latest?.camera_drop_change ?? null}
         noseDrop={latest?.camera_nose_drop_change ?? null}
         angle={latest?.display_angle_deg}
+        tilt={tilt}
         overlay={<TurtleFilter videoRef={camera.videoRef} />}
         footer={
           <>

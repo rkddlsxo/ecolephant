@@ -258,16 +258,24 @@ describe('AirPods link', () => {
 
   it('takes a 3 s baseline and reports flexion against it with the configured sign', () => {
     const { socket, link } = connected();
+    expect(useAirPods.getState().sign).toBe(-1); // measured 2026-12-05: head down = smaller pitch
     expect(link.beginCalibration()).toBe(true);
     stream(socket, 2000, 5100, () => 0.1);
     expect(useAirPods.getState()).toMatchObject({ hasBaseline: true, calibrating: false });
-    const down = 0.1 + (20 * Math.PI) / 180;
+    const down = 0.1 - (20 * Math.PI) / 180;
     stream(socket, 6000, 7000, () => down);
     expect(link.observe(6000, 7000).headDeg).toBeCloseTo(20, 5);
-    // Opposite sign: the same tilt reads as "head back", which flexion clamps to 0.
+    // Screen: head down is negative; the judged angle above stays positive.
+    expect(useAirPods.getState().tiltDeg).toBeCloseTo(-20, 1);
+    expect(useAirPods.getState().flexionDeg).toBeCloseTo(20, 1);
+    const up = 0.1 + (10 * Math.PI) / 180;
+    stream(socket, 7000, 8000, () => up);
+    expect(link.observe(7000, 8000).headDeg).toBe(0); // head back is never a bad posture
+    expect(useAirPods.getState().tiltDeg).toBeCloseTo(10, 1);
+    // Another device can still flip it with ?airpods-sign=1.
     const flipped = setup();
-    flipped.link.connect('ws://127.0.0.1:8765', TOKEN, -1);
-    expect(useAirPods.getState().sign).toBe(-1);
+    flipped.link.connect('ws://127.0.0.1:8765', TOKEN, 1);
+    expect(useAirPods.getState().sign).toBe(1);
   });
 
   it('returns null for a window with too few samples instead of a normal angle', () => {
