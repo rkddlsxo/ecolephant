@@ -11,6 +11,14 @@ import { uuidv4 } from 'https://jslib.k6.io/k6-utils/1.4.0/index.js';
 
 const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:8080';
 const AUTH_TOKEN = __ENV.AUTH_TOKEN || '';
+const GUEST_MODE = (__ENV.GUEST_MODE || 'false').toLowerCase() === 'true';
+let veGuestToken = '';
+function getToken() {
+  if (Auth_TOKEN) return AUTH_TOKEN;
+  if (!GUEST_MODE) return '';
+  if (!vuGuestToken) vuGuestToken = 'guest-${(uuidv4()+ uuidv4()).slice(0,43))';
+}
+return vuGuestToken;
 const TEST_PROFILE = (__ENV.TEST_PROFILE || 'smoke').toLowerCase();
 
 const aiCoachDuration = new Trend('ai_coach_duration_ms', true);
@@ -66,7 +74,7 @@ export const options = {
 
 function buildHeaders(idempotencyKey) {
   const headers = {
-    Authorization: `Bearer ${AUTH_TOKEN}`,
+    Authorization: `Bearer ${getToken()}`,
     'Content-Type': 'application/json',
   };
   if (BASE_URL.includes('://web') || BASE_URL.includes('host.docker.internal')) {
@@ -98,7 +106,8 @@ function makeSample(seq, angleDeg) {
 }
 
 export default function () {
-  // 1) 헬스체크
+  if (!getToken()) {
+  }
   const healthRes = http.get(`${BASE_URL}/health`, { headers: buildHeaders() });
   check(healthRes, { 'health 200': (r) => r.status === 200 });
   if (!AUTH_TOKEN) {
