@@ -28,6 +28,17 @@ import { usePreferences } from '../../state/preferences';
 /** No alert.overlay.result within this time counts as a failed screen-edge alert (ADR-0005). */
 const OVERLAY_RESULT_TIMEOUT_MS = 3000;
 
+/** Hourly stretch routine: every hour of actual measuring time (ai stretching.ts, 2026-12-04). */
+const HOURLY_ROUTINE_MS = 60 * 60 * 1000;
+
+/** `?routine=1m` (development only) shows the routine after one minute, for checking the screen. */
+export function hourlyRoutineEveryMs(
+  search: string = typeof location === 'undefined' ? '' : location.search,
+  dev: boolean = import.meta.env.DEV,
+): number {
+  return dev && new URLSearchParams(search).get('routine') === '1m' ? 60_000 : HOURLY_ROUTINE_MS;
+}
+
 const sensorCount: Record<ActiveMode, number> = { none: 0, webcam: 1, airpods: 1, combined: 2 };
 
 /**
@@ -67,6 +78,15 @@ class MeasurementController {
   private sequence = 0;
   private eventSequence = 0;
   private samples: DerivedWindow[] = [];
+  /**
+   * Hourly stretch routine (ai `chooseHourlyRoutine`): windows of the hour being collected and
+   * their actual measuring time, pauses left out like the time on screen. Kept apart from
+   * `samples`, which empty after every upload. Memory only, never sent.
+   */
+  private hourWindows: DerivedWindow[] = [];
+  private hourMs = 0;
+  /** Actual measuring time between two routines. `?routine=1m` shortens it in development. */
+  routineEveryMs = hourlyRoutineEveryMs();
   private events: SessionEvent[] = [];
   private alerts = initialAlerts();
   private alertIds = new Map<number, string>();
@@ -111,6 +131,7 @@ class MeasurementController {
     this.sequence = 0;
     this.eventSequence = 0;
     this.samples = [];
+    this.resetHour();
     this.events = [];
     this.alerts = initialAlerts();
     this.alertIds.clear();
@@ -187,6 +208,7 @@ class MeasurementController {
       this.sequence = 0;
       this.eventSequence = 0;
       this.samples = [];
+      this.resetHour();
       this.events = [];
       this.alerts = initialAlerts();
       this.alertIds.clear();
@@ -378,6 +400,38 @@ class MeasurementController {
     if (result === 'shown') this.markDelivered(request.key, request.stage, elapsed);
   }
 
+  private resetHour() {
+    this.hourWindows = [];
+    this.hourMs = 0;
+  }
+
+  /** Keeps only the latest `routineEveryMs`, so an unanswered routine never grows memory. */
+  private addToHour(sample: DerivedWindow) {
+    this.hourWindows.push(sample);
+    this.hourMs += sample.duration_ms;
+    while (
+      this.hourWindows.length > 1 &&
+      this.hourMs - this.hourWindows[0].duration_ms >= this.routineEveryMs
+    )
+      this.hourMs -= this.hourWindows.shift()!.duration_ms;
+  }
+
+  /** The hour's windows so far, left in place (to show which routine is coming). */
+  hourWindowsSoFar(): readonly DerivedWindow[] {
+    return [...this.hourWindows];
+  }
+
+  /**
+   * The hour's windows for `chooseHourlyRoutine`, taken when the routine starts (or is skipped):
+   * the next hour starts counting from here, so nothing measured during the routine is lost.
+   */
+  takeHourWindows(): DerivedWindow[] {
+    const windows = this.hourWindows;
+    this.resetHour();
+    useMeasurement.setState({ routineDue: false, routineMs: 0 });
+    return windows;
+  }
+
   private close() {
     const result = closeAlert(this.alerts, this.cursor);
     this.alerts = result.state;
@@ -453,6 +507,7 @@ class MeasurementController {
         this.lastMode = sample.active_mode;
       }
       this.samples.push(sample);
+      if (observation.quality !== 'paused') this.addToHour(sample);
       this.cursor += duration;
       const next = advanceAlerts(this.alerts, sample);
       this.alerts = next.state;
@@ -465,6 +520,8 @@ class MeasurementController {
         elapsedMs: this.cursor,
         // 일시정지 중에도 기록은 이어지지만(quality=paused) 화면의 측정 시간은 멈춤
         pausedMs: current.pausedMs + (observation.quality === 'paused' ? duration : 0),
+        routineDue: this.hourMs >= this.routineEveryMs,
+        routineMs: this.hourMs,
       });
     }
     useMeasurement.setState({
@@ -650,7 +707,10 @@ class MeasurementController {
         recent: [],
         pending: 0,
         alert: null,
+        routineDue: false,
+        routineMs: 0,
       });
+      this.resetHour();
       void Promise.resolve()
         .then(() => queryClient.invalidateQueries())
         .catch(() => undefined);

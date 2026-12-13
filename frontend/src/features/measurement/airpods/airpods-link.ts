@@ -73,11 +73,25 @@ export function airpodsHelperEnabled(
   return (flag ?? stored(flagKey)) === 'helper';
 }
 
-/** Pitch sign until DEC-003 measures it: `?airpods-sign=-1` or `1` (default 1, unverified). */
+/** Turn the AirPods helper path on for this tab, as `?airpods=helper` does (dev server only). */
+export function rememberAirPodsHelper(dev: boolean = import.meta.env.DEV) {
+  if (dev) remember(flagKey, 'helper');
+}
+
+/**
+ * Pitch sign: `?airpods-sign=1` or `-1` overrides it for the tab. Default -1: on the first device
+ * check (2026-12-05, one Mac and one pair of AirPods) pitch went down when the head bowed. Not a
+ * DEC-003 decision yet: one device only, to be confirmed with the team.
+ */
+export const defaultAirPodsSign = -1;
+
 export function airpodsSign(search: string = currentSearch()): 1 | -1 {
   const flag = new URLSearchParams(search).get('airpods-sign');
   if (flag === '1' || flag === '-1') remember(signKey, flag);
-  return (flag ?? stored(signKey)) === '-1' ? -1 : 1;
+  const chosen = flag ?? stored(signKey);
+  if (chosen === '1') return 1;
+  if (chosen === '-1') return -1;
+  return defaultAirPodsSign;
 }
 
 export const defaultHelperUrl = 'ws://127.0.0.1:8765';
@@ -168,6 +182,11 @@ export interface AirPodsView {
   hasBaseline: boolean;
   /** Latest flexion against the baseline (degrees), for the status line only. */
   flexionDeg: number | null;
+  /**
+   * Signed pitch change from the baseline (degrees, head up negative), for display only: the
+   * judgement keeps the flexion clamped to 0–90° (ai `headFlexionDeg`).
+   */
+  pitchChangeDeg: number | null;
   /** Missing sequence numbers so far (reported, never filled in). */
   gaps: number;
   rttMs: number | null;
@@ -187,6 +206,7 @@ export const initialAirPodsView: AirPodsView = {
   lastRestart: null,
   hasBaseline: false,
   flexionDeg: null,
+  pitchChangeDeg: null,
   gaps: 0,
   rttMs: null,
   sign: 1,
@@ -194,6 +214,12 @@ export const initialAirPodsView: AirPodsView = {
 };
 
 export const useAirPods = create<AirPodsView>(() => initialAirPodsView);
+
+/** "고개 숙임 12°" or, above the baseline, "고개 듦 5°" (display only). */
+export function headAngleText(deg: number) {
+  const rounded = Math.round(deg);
+  return { label: rounded < 0 ? '고개 듦' : '고개 숙임', value: `${Math.abs(rounded)}°` };
+}
 
 export const airpodsStatusLabel: Record<LinkStatus, string> = {
   off: '연결 안 됨',
@@ -466,7 +492,7 @@ export class AirPodsLink {
           worn: message.worn_state,
           hasBaseline: this.baselineRad !== null,
           ...(lost
-            ? { status: 'sensor_lost' as const, flexionDeg: null }
+            ? { status: 'sensor_lost' as const, flexionDeg: null, pitchChangeDeg: null }
             : useAirPods.getState().status === 'sensor_lost'
               ? { status: this.offset === null ? ('syncing' as const) : ('streaming' as const) }
               : {}),
@@ -497,6 +523,12 @@ export class AirPodsLink {
         this.publish({
           gaps: this.gaps,
           flexionDeg: flexion && flexion.ok ? Math.round(flexion.deg * 10) / 10 : null,
+          pitchChangeDeg:
+            this.baselineRad === null
+              ? null
+              : Math.round(
+                  ((this.sign * (sample.pitchRad - this.baselineRad) * 180) / Math.PI) * 10,
+                ) / 10,
         });
         return;
       }

@@ -23,8 +23,10 @@ function guideText(guide: PipelineView['guide']) {
 export function CalibrationControl({ disabled = false }: { disabled?: boolean }) {
   const view = useCameraPipeline();
   const ready = view.status === 'running';
-  // Dev flag `?airpods=helper`: the AirPods baseline is taken together with the camera one.
-  const helper = airpodsHelperEnabled();
+  // On the dev server the AirPods section is always shown so the helper can be connected from
+  // here; connecting (or `?airpods=helper`) turns the AirPods path on for the tab. When it
+  // streams, the AirPods baseline is taken together with the camera one.
+  const helper = airpodsHelperEnabled() || import.meta.env.DEV;
   const begin = () => {
     cameraPipeline.beginCalibration();
     if (helper) airpodsLink.beginCalibration();

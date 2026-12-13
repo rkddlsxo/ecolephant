@@ -1,9 +1,8 @@
 import { useEffect, type ReactNode, type RefObject } from 'react';
-import { Link } from '@tanstack/react-router';
-import { Button } from '../../components/ui';
 import { guideLabel, policy, type Level } from '@ecolephant/ai';
 import { useMeasurement } from '../../state/measurement';
 import { useWebcam } from '../camera/useWebcam';
+import { headAngleText, useAirPods } from './airpods/airpods-link';
 import { cameraPipeline, useCameraPipeline } from './camera-pipeline';
 import { GuideSilhouette } from './GuideSilhouette';
 import { levelLabel, postureLabel } from './labels';
@@ -17,6 +16,9 @@ import { TurtleFilter } from './TurtleFilter';
  * - `PreviewCamera` (no measurement): turns the webcam on here and runs the guide check, so the
  *   user can sit right before measuring. The bars stay empty.
  * - `LiveCamera` (measuring): shows the stream the measurement already analyses.
+ *
+ * A view only: no buttons. Starting, stopping and the camera are handled on the measure and
+ * standard posture pages.
  *
  * The webcam values are ratios against the user's own standard posture (draft policy), not
  * angles: no degrees are shown for them. Degrees appear only when AirPods measured them.
@@ -97,8 +99,6 @@ interface Layout {
   cameraOn: boolean;
   /** Text over the empty stage when the camera is off. */
   offText: string;
-  /** Button or note under the empty-stage text. */
-  offAction?: ReactNode;
   status: string;
   level: Level | 'idle';
   forward: number | null;
@@ -146,7 +146,6 @@ function PostureView(props: Layout) {
         ) : (
           <div className="live-camera-empty">
             <p>{props.offText}</p>
-            {props.offAction}
           </div>
         )}
         {guideHint && <span className="live-camera-hint">{guideHint}</span>}
@@ -173,7 +172,8 @@ function PostureView(props: Layout) {
         )}
         {props.angle != null && (
           <p className="live-camera-angle">
-            고개 숙임 <strong>{Math.round(props.angle)}°</strong> · AirPods로 측정
+            {headAngleText(props.angle).label} <strong>{headAngleText(props.angle).value}</strong> ·
+            AirPods로 측정
           </p>
         )}
         <div className="live-camera-note">{props.footer}</div>
@@ -218,6 +218,7 @@ export function LiveCamera() {
 
   const paused = state.phase === 'paused' || state.phase === 'recalibrating';
   const latest = paused ? null : state.latest;
+  const pitchChange = useAirPods((view) => view.pitchChangeDeg);
   const status = paused
     ? state.phase === 'paused'
       ? '일시정지'
@@ -236,17 +237,14 @@ export function LiveCamera() {
             ? '카메라를 켜는 중이에요'
             : '측정 중이지만 카메라가 꺼져 있어요'
         }
-        offAction={
-          requesting || cameraStatus === 'idle' ? undefined : (
-            <Button onClick={() => void start()}>카메라 다시 켜기</Button>
-          )
-        }
         status={status}
         level={paused ? 'idle' : (latest?.posture_level ?? 'idle')}
         forward={latest?.camera_forward_change ?? null}
         drop={latest?.camera_drop_change ?? null}
         noseDrop={latest?.camera_nose_drop_change ?? null}
-        angle={latest?.display_angle_deg}
+        // AirPods measurements only: the live signed change, so lifting the head shows too
+        // (the judged angle stays clamped at 0°).
+        angle={latest?.display_angle_deg == null ? null : (pitchChange ?? latest.display_angle_deg)}
         overlay={<TurtleFilter videoRef={camera.videoRef} />}
         footer={
           <>
@@ -294,18 +292,6 @@ export function PreviewCamera() {
               {pipeline.hasBaseline ? '' : ' 먼저 표준 자세를 등록해 주세요.'}
             </p>
             <p>{privacyNote}</p>
-            <div className="button-row">
-              {playing && (
-                <Button variant="secondary" onClick={() => camera.stop()}>
-                  카메라 끄기
-                </Button>
-              )}
-              {pipeline.hasBaseline && (
-                <Link to="/measure" className="button button-primary">
-                  측정하러 가기
-                </Link>
-              )}
-            </div>
           </>
         }
       />

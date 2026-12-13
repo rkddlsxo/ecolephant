@@ -594,6 +594,121 @@ p {
   color: #9ca3af;
   font-size: 13px;
 }
+/* AirPods 도우미(개발용): 등록 카드 아래 구획 */
+.airpods-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-line);
+  text-align: left;
+}
+.airpods-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.airpods-head strong {
+  color: var(--color-ink);
+  font-size: 15px;
+}
+.airpods-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-tint);
+  color: var(--color-primary);
+}
+.airpods-dev {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--color-soft);
+  color: color-mix(in srgb, var(--color-ink) 55%, white);
+  font-size: 11px;
+  font-weight: 600;
+}
+.airpods-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: color-mix(in srgb, var(--color-ink) 65%, white);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.airpods-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+.airpods-state.is-busy .airpods-dot {
+  background: #f59e0b;
+}
+.airpods-state.is-ok .airpods-dot {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 20%, transparent);
+}
+.airpods-state.is-warn .airpods-dot {
+  background: #ef4444;
+}
+.airpods-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.airpods-stats div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--color-soft);
+}
+.airpods-stats dt {
+  color: color-mix(in srgb, var(--color-ink) 55%, white);
+  font-size: 11px;
+}
+.airpods-stats dd {
+  margin: 2px 0 0;
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.airpods-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: color-mix(in srgb, var(--color-ink) 65%, white);
+  font-size: 12px;
+}
+.airpods-progress progress {
+  flex: 1;
+  height: 6px;
+}
+.airpods-error {
+  margin: 0;
+  color: #a43131;
+  font-size: 13px;
+}
+.airpods-note {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 12px;
+}
+.airpods-actions {
+  display: flex;
+  gap: 8px;
+}
+.airpods-actions > * {
+  flex: 1;
+  white-space: nowrap;
+}
 .calibration-tips {
   display: flex;
   flex-direction: column;
@@ -1879,6 +1994,22 @@ p {
 .measure-calibration-link:hover {
   text-decoration: underline;
 }
+/* 스트레칭 탭: 가이드 위 다음 1시간 루틴까지 진행 막대 */
+.stretching-progress {
+  max-width: 1160px;
+  height: 8px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-tint);
+}
+.stretching-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition: width 0.3s ease;
+}
 .calibration-progress {
   display: grid;
   gap: 8px;
@@ -1925,18 +2056,106 @@ p {
   border-color: transparent;
 }
 
-/* 스트레칭 가이드: 왼쪽 내 카메라(좌우 반전) + 따라 할 그림, 오른쪽 단계·타이머 */
+/* 스트레칭 가이드: 위 루틴 헤더·단계, 왼쪽 내 카메라(좌우 반전) + 그림 레이어, 오른쪽 동작·타이머 */
 .stretch-guide {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px 40px;
+  align-items: stretch;
+  max-width: 1160px;
+  padding: 28px;
+  border-color: transparent;
+  border-radius: 20px;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--color-ink) 6%, transparent),
+    0 8px 24px color-mix(in srgb, var(--color-ink) 6%, transparent);
 }
+.stretch-head {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px 16px;
+  align-items: start;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--color-soft);
+}
+.stretch-eyebrow {
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.stretch-message {
+  margin-top: 4px;
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.stretch-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--color-soft);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stretch-stepper {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(var(--steps, 4), minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stretch-stepper li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: color-mix(in srgb, var(--color-ink) 45%, white);
+}
+.stretch-stepper-bar {
+  height: 4px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-line) 70%, white);
+}
+.stretch-stepper-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.stretch-stepper-meta {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.stretch-stepper li.is-current {
+  color: var(--color-ink);
+}
+/* 회색 바가 그 동작에 걸리는 시간만큼 남색으로 차올라요 */
+.stretch-stepper-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-ink);
+  transition: width 0.25s linear;
+}
+.stretch-stepper li.is-done {
+  color: color-mix(in srgb, var(--color-ink) 60%, white);
+}
+
 .stretch-stage {
   position: relative;
+  align-self: start;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 16px;
   background: var(--color-ink);
 }
 .stretch-camera {
@@ -1951,12 +2170,110 @@ p {
 }
 .stretch-camera-off {
   position: absolute;
-  top: 16px;
+  top: 56px;
   left: 16px;
   right: 16px;
-  color: var(--color-line);
+  color: color-mix(in srgb, white 70%, transparent);
   font-size: 13px;
 }
+.stretch-camera-toggle {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, white 16%, transparent);
+  color: white;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background-color 0.2s ease;
+}
+.stretch-camera-toggle:hover {
+  background: color-mix(in srgb, white 26%, transparent);
+}
+.stretch-camera-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.stretch-stage-count {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, white 16%, transparent);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* 따라 할 그림은 내 카메라 위에 반투명 레이어로 겹쳐요 (카메라가 꺼져 있으면 어두운 배경 위) */
+.stretch-figure-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 16px 18px;
+  color: white;
+  pointer-events: none;
+}
+.stretch-figure-layer .stretch-figure {
+  width: auto;
+  height: 82%;
+  stroke: white;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-ink) 70%, transparent));
+}
+.stretch-figure-layer .stretch-figure .stretch-figure-ghost {
+  stroke: color-mix(in srgb, white 55%, transparent);
+}
+.stretch-figure-layer .stretch-figure .stretch-figure-arrow {
+  stroke: var(--color-accent);
+}
+.stretch-figure-layer .stretch-figure .stretch-figure-hands {
+  fill: white;
+}
+.stretch-figure-layer > span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 72%, transparent);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+/* 카메라가 켜지면: 자세 등록 화면과 같은 사람 모양 점선 + 위치 판정 문구, 동작 그림은 작은 카드로 */
+.stretch-stage .guide-silhouette {
+  transition: stroke 0.3s ease;
+}
+.stretch-fit-hint {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  max-width: calc(100% - 180px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 72%, transparent);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+}
+.stretch-fit-hint.is-fit {
+  background: color-mix(in srgb, #1f9d55 85%, transparent);
+}
+/* 시작하면 점선이 지금 동작 모양으로 바뀌어요: 자세 등록 화면과 같은 그림체(.guide-silhouette)이고,
+   움직임은 StretchSilhouette가 프레임마다 계산해요. 따라 할 안내일 뿐 판정 색은 없어요. */
 .stretch-figure-card {
   position: absolute;
   right: 12px;
@@ -1964,15 +2281,19 @@ p {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  width: 40%;
-  max-width: 180px;
+  gap: 2px;
+  width: 132px;
   padding: 8px 8px 10px;
-  border-radius: 8px;
-  background: white;
+  border-radius: 14px;
+  background: color-mix(in srgb, white 92%, transparent);
   color: var(--color-ink);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
+  pointer-events: none;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--color-ink) 25%, transparent);
+}
+.stretch-figure-card .stretch-figure {
+  width: 92px;
 }
 .stretch-figure {
   width: 100%;
@@ -1994,63 +2315,207 @@ p {
 .stretch-figure .stretch-figure-hands {
   fill: var(--color-ink);
 }
-.stretch-body h2 {
+
+.stretch-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 4px;
+}
+.stretch-detail {
+  display: grid;
+}
+.stretch-detail-item {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.stretch-detail-item.is-current {
+  visibility: visible;
+}
+.stretch-detail-title {
   color: var(--color-ink);
-  font-size: 20px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 .stretch-plan {
-  margin-top: 4px;
-  color: color-mix(in srgb, var(--color-ink) 60%, white);
-  font-size: 14px;
+  margin-top: 6px;
+  color: var(--color-primary);
+  font-size: 15px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.stretch-eased {
+  margin-top: 4px;
+  color: var(--color-point);
+  font-size: 13px;
 }
 .stretch-steps {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 16px 0;
-  padding-left: 20px;
+  gap: 14px;
+  margin: 24px 0 28px;
+  padding: 0;
+  list-style: none;
+  counter-reset: stretch-step;
+}
+.stretch-steps li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
   color: var(--color-ink);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.6;
+  counter-increment: stretch-step;
 }
-.stretch-timer {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  min-height: 64px;
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  border-radius: 8px;
-  background: var(--color-tint);
-  color: var(--color-ink);
-  font-size: 14px;
-}
-.stretch-timer strong {
-  font-size: 32px;
-  line-height: 1.1;
+.stretch-steps li::before {
+  content: counter(stretch-step, decimal-leading-zero);
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.85;
   font-variant-numeric: tabular-nums;
 }
-.stretch-tip {
-  margin-bottom: 8px;
-  color: var(--color-ink);
-  font-size: 14px;
+
+.stretch-timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: auto;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-soft);
 }
+.stretch-timer-readout {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+.stretch-ring {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  color: var(--color-ink);
+}
+.stretch-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.stretch-ring-track,
+.stretch-ring-fill {
+  fill: none;
+  stroke-width: 3.5;
+}
+.stretch-ring-track {
+  stroke: var(--color-soft);
+}
+.stretch-ring-fill {
+  stroke: var(--color-primary);
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 0.25s linear,
+    stroke 0.3s ease;
+}
+.stretch-timer.is-rest .stretch-ring-fill {
+  stroke: color-mix(in srgb, var(--color-ink) 35%, white);
+}
+.stretch-ring strong {
+  position: relative;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stretch-ring small {
+  margin-left: 2px;
+  color: color-mix(in srgb, var(--color-ink) 55%, white);
+  font-size: 14px;
+  font-weight: 600;
+}
+.stretch-ring > svg + svg {
+  position: relative;
+  transform: none;
+  color: var(--color-primary);
+}
+.stretch-timer-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+/* 한 줄로 고정: 문구가 바뀌어도 타이머 높이가 그대로예요 */
+.stretch-timer-text strong,
+.stretch-timer-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stretch-timer-text strong {
+  color: var(--color-ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+.stretch-timer-text span {
+  color: color-mix(in srgb, var(--color-ink) 55%, white);
+  font-size: 13px;
+}
+.stretch-timer-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.stretch-timer-actions .button {
+  min-width: 112px;
+  min-height: 44px;
+  border-radius: 999px;
+}
+.stretch-timer-actions .button-ghost {
+  min-height: 32px;
+  color: color-mix(in srgb, var(--color-ink) 55%, white);
+  font-size: 13px;
+  font-weight: 500;
+}
+.stretch-tip,
 .stretch-caution {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin-bottom: 20px;
-  color: color-mix(in srgb, var(--color-ink) 60%, white);
   font-size: 13px;
+  line-height: 1.5;
 }
+.stretch-tip {
+  margin-top: 18px;
+  color: var(--color-ink);
+}
+.stretch-caution {
+  margin-top: 10px;
+  color: color-mix(in srgb, var(--color-ink) 50%, white);
+}
+.stretch-tip + .stretch-caution {
+  margin-top: 6px;
+}
+.stretch-timer + .stretch-caution {
+  margin-top: 18px;
+}
+.stretch-tip svg,
 .stretch-caution svg {
   flex-shrink: 0;
   margin-top: 2px;
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .stretch-guide {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .stretch-timer {
+    flex-wrap: wrap;
   }
 }
 
