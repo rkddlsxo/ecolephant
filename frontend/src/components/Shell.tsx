@@ -7,6 +7,7 @@ import {
   ChartLine,
   Cpu,
   Crosshair,
+  Dumbbell,
   History,
   PersonStanding,
   ShieldCheck,
@@ -21,6 +22,7 @@ import { Button } from './ui';
 export function Shell() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const phase = useMeasurement((state) => state.phase);
+  const routineDue = useMeasurement((state) => state.routineDue);
   const auth = useAuth();
   const mutations = useIsMutating();
   const health = useQuery({
@@ -39,6 +41,7 @@ export function Shell() {
         { to: '/', label: '자세 확인', Icon: Camera },
         { to: '/calibration', label: '표준 자세 등록', Icon: Crosshair },
         { to: '/measure', label: '사용자 측정', Icon: Activity },
+        { to: '/stretching', label: '스트레칭', Icon: Dumbbell },
       ],
     },
     {
@@ -124,6 +127,9 @@ export function Shell() {
                         {label}
                         {to === '/measure' && running && (
                           <span className="service-nav-live">측정 중</span>
+                        )}
+                        {to === '/stretching' && running && routineDue && (
+                          <span className="service-nav-live">루틴</span>
                         )}
                       </Link>
                     );

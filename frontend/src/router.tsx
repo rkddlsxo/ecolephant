@@ -26,6 +26,11 @@ const measure = createRoute({
   path: '/measure',
   component: lazyRouteComponent(() => import('./pages/MeasurePage'), 'MeasurePage'),
 });
+const stretching = createRoute({
+  getParentRoute: () => root,
+  path: '/stretching',
+  component: lazyRouteComponent(() => import('./pages/StretchingPage'), 'StretchingPage'),
+});
 const history = createRoute({
   getParentRoute: () => root,
   path: '/history',
@@ -76,6 +81,7 @@ export const router = createRouter({
     prepare,
     calibration,
     measure,
+    stretching,
     history,
     session,
     statistics,

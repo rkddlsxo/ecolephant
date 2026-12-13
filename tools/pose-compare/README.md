@@ -28,12 +28,12 @@ python -m pytest tools/pose-compare -q
 
 ## 2. 모델 파일 준비
 
-| 모델 | 준비 |
-|---|---|
-| MediaPipe lite | `frontend/public/mediapipe/pose_landmarker_lite.task` (프론트에서 쓰는 파일 그대로) |
+| 모델              | 준비                                                                                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MediaPipe lite    | `frontend/public/mediapipe/pose_landmarker_lite.task` (프론트에서 쓰는 파일 그대로)                                                                                                                                             |
 | MoveNet Lightning | `wget -O .data/pose-compare/movenet_lightning.tflite "https://tfhub.dev/google/lite-model/movenet/singlepose/lightning/tflite/float16/4?lite-format=tflite"` (TensorFlow MoveNet 튜토리얼과 같은 주소, 로그인 불필요, 약 3~5MB) |
-| RTMPose-t | 처음 실행할 때 rtmlib가 자동으로 내려받음 |
-| YOLO11n-pose | 처음 실행할 때 ultralytics가 `yolo11n-pose.pt`를 자동으로 내려받음 |
+| RTMPose-t         | 처음 실행할 때 rtmlib가 자동으로 내려받음                                                                                                                                                                                       |
+| YOLO11n-pose      | 처음 실행할 때 ultralytics가 `yolo11n-pose.pt`를 자동으로 내려받음                                                                                                                                                              |
 
 ## 3. 키포인트 추출 (모델마다 한 번씩, 같은 CSV에 쌓임)
 
@@ -178,3 +178,27 @@ python tools/pose-compare/tune_thresholds.py --data-dir .data/test-c --check-dir
 - `--check-dir`: 고르는 데 쓰지 않은 다른 세트(B안 영상)에 고른 수치를 적용해 확인만 함
 - `--exclude P01`: 특정 사람·세션 제외
 - 결과: `<data-dir>/results/tune_thresholds.json`. 서비스 기준을 바꾸려면 새 정책 ID(`draft-web-v3`)로
+
+## AirPods만·둘 다 모드 확인 (`evaluate_airpods.py`, 2026-12-05)
+
+한 번 찍은 세션으로 **카메라만 / AirPods만 / 둘 다** 세 모드를 같은 규칙으로 판정해 나란히 비교합니다. 서비스 코드는 바꾸지 않고, 기준값(카메라 정책값, AirPods 15°/30°)도 이 데이터로 고치지 않습니다.
+
+준비 (세션 `P06_s1` 예, `.data/test-d/`):
+
+| 파일                                            | 만드는 곳                                                                   |
+| ----------------------------------------------- | --------------------------------------------------------------------------- |
+| `P06_s1.csv`, `cache/P06_s1.landmarks.csv`      | 녹화 도구 `http://127.0.0.1:5174/?script=airpods` (AirPods 확인 대본)       |
+| `P06_s1.airpods.csv`                            | `tools/airpods-helper --record` (녹화보다 먼저 켜고 나중에 끄기)            |
+| `.data/cva/P06_s1_side_cva_segments.csv` (선택) | `tools/cva-label/label_video.py` 측면 CVA 요약 → 측면 정답 표가 추가로 나옴 |
+
+```bash
+python tools/pose-compare/evaluate_airpods.py --data-dir .data/test-d            # 부호 자동
+python tools/pose-compare/evaluate_airpods.py --data-dir .data/test-d --sign -1  # 축 확인으로 정한 부호
+```
+
+- 동기화: 삐 소리 직후 두 번 끄덕이기(대본 첫 안내)와 이후 고개 숙임 구간에서, 영상의 코 높이와 AirPods pitch가 가장 잘 맞는 시차를 찾습니다(10 Hz). 출력의 상관이 0.5 미만이면 `--offset-ms`(영상 0초일 때 도우미 ms)로 직접 줍니다
+- AirPods 판정은 `airpods-link.ts`·`head-motion.ts`와 같게: 첫 기준 구간에서 3초 안정된 pitch 중앙값을 기준으로, 1초 창마다 pitch 중앙값 → 숙임 각도(음수는 0, 90° 넘으면 무효), 창에 샘플이 절반 미만이면 판단 불가
+- 둘 다 모드는 `decision.ts` `changeWindow`와 같게: 앞쏠림은 카메라, 숙임은 AirPods(그 창에 값이 없으면 카메라 귀·코 높이)
+- 표: 위험 자세 재현율(유형별), 정상 구간 오탐, **몸통 움직임(`trunk_lean`) 오탐**, 판단 불가 창. `turn` 구간은 빼고, 첫 기준 구간은 기준으로만 씁니다
+- 결과(판정·각도만, 관절점·원시 pitch 없음): `.data/test-d/results/airpods_<세션>.json`
+- 테스트: `python -m pytest -q test_airpods.py` (합성 데이터 7개)

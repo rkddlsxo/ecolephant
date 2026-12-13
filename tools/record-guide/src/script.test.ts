@@ -4,6 +4,7 @@ import {
   SYNC_MS,
   TAIL_MS,
   cvaSegmentsJson,
+  airpodsScript,
   defaultScript,
   evaluateSegmentsCsv,
   fileStem,
@@ -12,6 +13,7 @@ import {
   landmarksCsv,
   phaseAt,
   planSchedule,
+  scriptFor,
   type LoggedFrame,
 } from './script';
 
@@ -159,5 +161,26 @@ describe('fileStem', () => {
     expect(fileStem(' P05/.. ', 's2')).toBe('P05_s2');
     expect(fileStem('P06', '')).toBe('P06');
     expect(() => fileStem('  ', '1')).toThrow();
+  });
+});
+
+describe('AirPods check script (2026-12-05)', () => {
+  it('is picked by ?script=airpods only', () => {
+    expect(scriptFor('?script=airpods')).toMatchObject({ name: 'airpods' });
+    expect(scriptFor('')).toMatchObject({ name: 'default', steps: defaultScript });
+    expect(scriptFor('?script=other')).toMatchObject({ name: 'default' });
+  });
+
+  it('keeps the default posture steps, adds two trunk movements, and asks for the nod first', () => {
+    expect(airpodsScript[0]).toMatchObject({ label: 'upright' });
+    expect(airpodsScript[0].prompt).toMatch(/끄덕/);
+    expect(airpodsScript.slice(1, 12)).toEqual(defaultScript.slice(1, 12));
+    const trunk = airpodsScript.filter((s) => s.label === 'trunk_lean').map((s) => s.note);
+    expect(trunk).toEqual(['뒤로 기대기', '몸통 앞으로']);
+    expect(airpodsScript.at(-1)).toMatchObject({ label: 'free', holdS: 60 });
+    const plan = planSchedule(airpodsScript);
+    expect(plan.endMs).toBeGreaterThan(4 * 60_000);
+    expect(plan.endMs).toBeLessThan(5 * 60_000);
+    expect(evaluateSegmentsCsv(plan)).toContain('trunk_lean');
   });
 });

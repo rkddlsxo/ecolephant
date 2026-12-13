@@ -10,7 +10,11 @@ const mid = (range: { min: number; max: number }) => (range.min + range.max) / 2
  * Head-and-shoulders outline in original-frame pixels, built from the middle of each
  * `defaultGuide` range so it matches what `guideFit` accepts.
  */
-export function silhouettePaths(width: number, height: number, guide: GuideShape = defaultGuide) {
+export function silhouetteGeometry(
+  width: number,
+  height: number,
+  guide: GuideShape = defaultGuide,
+) {
   const cx = guide.centerX * width;
   const sw = mid(guide.shoulderWidth) * width;
   const shoulderY = mid(guide.shoulderY) * height;
@@ -23,6 +27,15 @@ export function silhouettePaths(width: number, height: number, guide: GuideShape
   const neckTop = headY + ry * 0.85;
   const drop = sw * 0.12;
   const half = sw / 2;
+  return { cx, sw, shoulderY, rx, ry, headY, neck, neckTop, drop, half };
+}
+
+export function silhouettePaths(width: number, height: number, guide: GuideShape = defaultGuide) {
+  const { cx, sw, shoulderY, rx, ry, headY, neck, neckTop, drop, half } = silhouetteGeometry(
+    width,
+    height,
+    guide,
+  );
   const x = (dx: number) => (cx + dx).toFixed(1);
   const y = (value: number) => value.toFixed(1);
   const body = [

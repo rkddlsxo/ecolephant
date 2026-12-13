@@ -270,6 +270,16 @@ describe('AirPods link', () => {
     expect(useAirPods.getState().sign).toBe(-1);
   });
 
+  it('shows lifting the head as a negative change while the judged flexion stays at 0', () => {
+    const { socket, link } = connected();
+    link.beginCalibration();
+    stream(socket, 2000, 5100, () => 0.1);
+    const up = 0.1 - (12 * Math.PI) / 180;
+    stream(socket, 6000, 7000, () => up);
+    expect(useAirPods.getState()).toMatchObject({ flexionDeg: 0, pitchChangeDeg: -12 });
+    expect(link.observe(6000, 7000).headDeg).toBe(0);
+  });
+
   it('returns null for a window with too few samples instead of a normal angle', () => {
     const { socket, link } = connected();
     link.beginCalibration();
@@ -378,6 +388,9 @@ describe('controller helpers', () => {
     expect(airpodsSign('?airpods-sign=-1')).toBe(-1);
     expect(airpodsSign('')).toBe(-1);
     expect(airpodsSign('?airpods-sign=1')).toBe(1);
+    expect(airpodsSign('')).toBe(1); // the override is remembered for the tab
+    sessionStorage.clear();
+    expect(airpodsSign('')).toBe(-1); // default from the first device check
   });
 });
 

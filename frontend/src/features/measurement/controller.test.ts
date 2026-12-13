@@ -102,6 +102,39 @@ describe('synthetic session flow', () => {
     await measurement.finish();
   });
 
+  it('asks for the hourly routine after actual measuring time, pauses left out', async () => {
+    const every = measurement.routineEveryMs;
+    measurement.routineEveryMs = 5000;
+    try {
+      await measurement.start('webcam');
+      await vi.advanceTimersByTimeAsync(3000);
+      measurement.pause();
+      await vi.advanceTimersByTimeAsync(10_000);
+      // 13 s on the clock but only about 3 s measured
+      expect(useMeasurement.getState().routineDue).toBe(false);
+      measurement.pause();
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(useMeasurement.getState().routineDue).toBe(true);
+
+      // Opening (or skipping) takes the hour's windows: no paused ones, and counting restarts.
+      const windows = measurement.takeHourWindows();
+      expect(windows.length).toBeGreaterThanOrEqual(5);
+      expect(windows.every((window) => window.quality !== 'paused')).toBe(true);
+      expect(windows.reduce((sum, window) => sum + window.duration_ms, 0)).toBeLessThanOrEqual(
+        6000,
+      );
+      expect(useMeasurement.getState().routineDue).toBe(false);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(useMeasurement.getState().routineDue).toBe(false);
+
+      await measurement.finish();
+      expect(useMeasurement.getState().routineDue).toBe(false);
+      expect(measurement.takeHourWindows()).toEqual([]);
+    } finally {
+      measurement.routineEveryMs = every;
+    }
+  });
+
   it('recalibrates only from pause, then resumes measuring after the calibration window', async () => {
     await measurement.start('webcam');
     await vi.advanceTimersByTimeAsync(2000);

@@ -56,3 +56,17 @@ it('turns the camera on by itself while a camera measurement runs', async () => 
   await waitFor(() => expect(screen.queryByText('카메라를 켜는 중이에요')).toBeNull());
   expect(screen.queryByRole('button', { name: '카메라 켜기' })).toBeNull();
 });
+
+it('is a view only: no buttons or links before or during a measurement', async () => {
+  const { unmount } = render(<PreparePage />);
+  expect(screen.queryAllByRole('button')).toHaveLength(0);
+  expect(screen.queryAllByRole('link')).toHaveLength(0);
+  unmount();
+
+  useMeasurement.setState({ phase: 'active', input: 'camera' });
+  render(<PreparePage />);
+  await waitFor(() => expect(getUserMedia).toHaveBeenCalled());
+  await waitFor(() => expect(screen.queryByText('카메라를 켜는 중이에요')).toBeNull());
+  expect(screen.queryAllByRole('button')).toHaveLength(0);
+  expect(screen.queryAllByRole('link')).toHaveLength(0);
+});

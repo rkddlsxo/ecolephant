@@ -20,7 +20,7 @@ import {
 import { createMediaPipeAdapter } from '../../../frontend/src/features/measurement/pose/mediapipe-adapter';
 import {
   cvaSegmentsJson,
-  defaultScript,
+  scriptFor,
   evaluateSegmentsCsv,
   fileStem,
   guideCsv,
@@ -70,7 +70,13 @@ let recorder: MediaRecorder | null = null;
 let chunks: Blob[] = [];
 let mimeType = '';
 let t0 = 0;
-let plan: Plan = planSchedule(defaultScript);
+const script = scriptFor(window.location.search);
+if (script.name !== 'default') {
+  document.title += ' · AirPods 확인';
+  const heading = document.querySelector('header .dev');
+  if (heading) heading.textContent += ' · AirPods 확인 대본';
+}
+let plan: Plan = planSchedule(script.steps);
 let logged: LoggedFrame[] = [];
 let syncDone = false;
 let lastPhaseKey = '';
@@ -364,7 +370,7 @@ recordBtn.onclick = () => {
 
 function startRecording(stem: string) {
   if (!stream) return;
-  plan = planSchedule(defaultScript);
+  plan = planSchedule(script.steps);
   logged = [];
   chunks = [];
   syncDone = false;
@@ -418,6 +424,7 @@ function save(stem: string) {
     policy_id: policy.policy_id,
     guide: defaultGuide,
     baseline_service_calibration: baseline,
+    script: script.name,
     sync_ms: plan.syncMs,
     plan: plan.segments.map(({ label, note, prepStartMs, startMs, endMs }) => ({
       label,

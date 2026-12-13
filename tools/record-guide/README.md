@@ -55,6 +55,14 @@ Windows 크롬에서 `http://127.0.0.1:5174` 를 엽니다. 서비스 개발 서
 | 12  | turn         | 10초  | 돌리기·말하기                 |
 | 13  | free         | 120초 | 지시 없음 (측면 CVA로만 평가) |
 
+### AirPods 확인 대본 (`?script=airpods`, 2026-12-05)
+
+`http://127.0.0.1:5174/?script=airpods` 로 열면 화면 위에 "AirPods 확인 대본"이 붙고 대본이 바뀝니다 (약 4분 50초).
+
+- 첫 안내: **삐 소리가 나면 고개를 아래로 두 번 빠르게 끄덕이기** → AirPods 기록과 영상의 시각을 맞추는 신호
+- 기본 대본 2~12번은 그대로, 그 뒤에 `trunk_lean` 2개(목은 그대로 두고 등받이에 뒤로 기대기 / 등을 떼고 몸통만 앞으로)와 바른 자세를 넣고, 자유 구간은 1분
+- AirPods 기록은 `tools/airpods-helper --record`로 따로 남기고, 분석은 `tools/pose-compare/evaluate_airpods.py`
+
 ## 4. 받는 파일 (`P05_s1` 예)
 
 | 파일                                          | 내용                                                                            | 옮길 곳               |

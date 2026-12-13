@@ -1,14 +1,15 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { alertMessage, policy, recommendStretch, type Mode } from '@ecolephant/ai';
 import {
-  alertMessage,
-  policy,
-  recommendStretch,
-  type Mode,
-  type StretchAttempt,
-  type StretchRecommendation,
-} from '@ecolephant/ai';
-import { CameraOff, Crosshair, Gauge, HardDriveUpload, History, Timer } from 'lucide-react';
+  CameraOff,
+  Crosshair,
+  Dumbbell,
+  Gauge,
+  HardDriveUpload,
+  History,
+  Timer,
+} from 'lucide-react';
 import { Select } from '../components/Select';
 import {
   Button,
@@ -29,6 +30,8 @@ import { useMeasurement } from '../state/measurement';
 import { usePreferences } from '../state/preferences';
 import { StretchGuide } from '../features/stretching/StretchGuide';
 import { useStretchHistory } from '../features/stretching/timer';
+import { planFromRecommendation } from '../features/stretching/plan';
+import { useStretchSession } from '../features/stretching/useStretchSession';
 import { levelLabel, postureLabel } from '../features/measurement/labels';
 import {
   closeMiniWindow,
@@ -64,36 +67,12 @@ export function MeasurePage() {
     return () => window.removeEventListener('focus', refresh);
   }, []);
   const [selectedMode, setSelectedMode] = useState<Mode>('webcam');
-  const [stretch, setStretch] = useState<StretchRecommendation | null>(null);
   const miniOpen = useMiniWindow((value) => value.open);
   const turtleFilter = usePreferences((value) => value.turtleFilter);
   const setTurtleFilter = usePreferences((value) => value.setTurtleFilter);
-  const pausedForStretch = useRef(false);
   const stretchAttempts = useStretchHistory((value) => value.attempts);
-  const addStretchAttempt = useStretchHistory((value) => value.add);
-  /** Stretching pauses the measurement: the movement itself would be judged as bad posture. */
-  const openStretch = (recommendation: StretchRecommendation) => {
-    if (useMeasurement.getState().phase === 'active') {
-      measurement.pause();
-      pausedForStretch.current = true;
-    }
-    setStretch(recommendation);
-  };
-  const closeStretch = (attempt: StretchAttempt | null) => {
-    if (attempt) addStretchAttempt(attempt);
-    setStretch(null);
-    if (pausedForStretch.current && useMeasurement.getState().phase === 'paused')
-      measurement.pause();
-    pausedForStretch.current = false;
-  };
-  // Leaving the page with the guide open must not leave the measurement paused.
-  useEffect(
-    () => () => {
-      if (pausedForStretch.current && useMeasurement.getState().phase === 'paused')
-        measurement.pause();
-    },
-    [],
-  );
+  const stretchGuide = useStretchSession();
+  const stretch = stretchGuide.plan;
   const running = ['starting', 'active', 'paused', 'recalibrating', 'ending'].includes(state.phase);
   const camera = state.input === 'camera';
   const pipeline = useCameraPipeline();
@@ -189,7 +168,7 @@ export function MeasurePage() {
                   <button
                     type="button"
                     className="measure-calibration-link"
-                    onClick={() => openStretch(recommendation)}
+                    onClick={() => stretchGuide.open(planFromRecommendation(recommendation))}
                   >
                     스트레칭할 시간이에요 · {recommendation.stretch.name}
                   </button>
@@ -198,7 +177,25 @@ export function MeasurePage() {
             </Notice>
           );
         })()}
-      {stretch && <StretchGuide recommendation={stretch} onClose={closeStretch} />}
+      {state.routineDue &&
+        !stretch &&
+        ['active', 'paused', 'recalibrating'].includes(state.phase) && (
+          <Notice>
+            <span className="measure-calibration-note">
+              <span>
+                <strong>1시간 동안 측정했어요</strong> · 1분 남짓 스트레칭으로 목과 어깨를 풀어
+                볼까요?
+              </span>
+              <Link to="/stretching" className="measure-calibration-link">
+                <Dumbbell size={16} aria-hidden="true" />
+                스트레칭 탭에서 하기
+              </Link>
+            </span>
+          </Notice>
+        )}
+      {stretch && (
+        <StretchGuide plan={stretch} onStart={stretchGuide.start} onClose={stretchGuide.close} />
+      )}
       {state.phase === 'recalibrating' && (
         <Notice>
           표준 자세를 다시 등록하고 있어요. 편한 자세로 3초 동안 가만히 있어 주세요.

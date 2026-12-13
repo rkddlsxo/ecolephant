@@ -1,32 +1,37 @@
 import type { StretchId } from '@ecolephant/ai';
 
 /**
- * Side-view line drawings of the stretches (facing right). The arrow shows the movement;
- * the dashed outline in the chin tuck is where the head starts. Drawings only, no measurement.
+ * Line drawings of the stretches. Forward/back movements are side views facing right; the two
+ * sideways neck stretches are front views drawn as in a mirror, like the user's own camera
+ * image behind them (the user's right is on the right). The arrow shows the movement; dashed
+ * outlines are where the head starts or passes. Drawings only, no measurement.
  */
-/** Temporary frame for stretches whose drawing is not made yet: head and shoulders, front view. */
-function placeholder(name: string): React.ReactNode {
-  return (
-    <>
-      <rect className="stretch-figure-ghost" x="12" y="12" width="136" height="176" rx="12" />
-      <circle cx="80" cy="70" r="20" />
-      <path d="M80 90 V 104" />
-      <path d="M44 128 C 52 110, 108 110, 116 128" />
-      <text x="80" y="160" textAnchor="middle" fontSize="12" stroke="none" fill="currentColor">
-        {name}
-      </text>
-      <text x="80" y="176" textAnchor="middle" fontSize="10" stroke="none" fill="currentColor">
-        그림 준비 중
-      </text>
-    </>
-  );
-}
+
+/** Front view: shoulders and upper body, shared by the two neck stretches. */
+const frontBody = (
+  <>
+    <path d="M34 134 C 42 114, 118 114, 126 134" />
+    <path d="M44 128 L 46 184" />
+    <path d="M116 128 L 114 184" />
+  </>
+);
 
 const figures: Record<StretchId, { label: string; body: React.ReactNode }> = {
-  // TEMP (2026-12-04, AI 파트): placeholder until the front-end drawing replaces it.
   neck_half_circle: {
-    label: '목 반원 돌리기: 턱을 살짝 내리고 앞쪽 반원만 천천히 왕복해요 (그림 준비 중)',
-    body: placeholder('목 반원 돌리기'),
+    label: '목 반원 돌리기: 턱을 살짝 내리고 앞쪽 반원만 천천히 왕복해요',
+    body: (
+      <>
+        {frontBody}
+        <circle className="stretch-figure-ghost" cx="56" cy="80" r="17" />
+        <circle className="stretch-figure-ghost" cx="104" cy="80" r="17" />
+        <circle cx="80" cy="72" r="18" />
+        <path d="M74 84 Q 80 88, 86 84" />
+        <path d="M80 90 V 116" />
+        <path className="stretch-figure-arrow" d="M42 104 Q 80 132, 118 104" />
+        <path className="stretch-figure-arrow" d="M40 113 L 42 104 L 51 104" />
+        <path className="stretch-figure-arrow" d="M120 113 L 118 104 L 109 104" />
+      </>
+    ),
   },
   chin_tuck: {
     label: '턱 당기기: 고개를 숙이지 않고 턱을 뒤로 밀어요',
@@ -60,11 +65,24 @@ const figures: Record<StretchId, { label: string; body: React.ReactNode }> = {
       </>
     ),
   },
-  // TEMP (2026-12-04, AI 파트): placeholder until the front-end drawing replaces it.
   neck_side_stretch: {
     label:
-      '목 옆·대각선 스트레칭: 어깨를 고정하고 머리를 옆이나 대각선 아래로 당겨요 (그림 준비 중)',
-    body: placeholder('목 옆·대각선'),
+      '목 옆·대각선 스트레칭: 한 손으로 의자를 잡고 다른 손으로 머리를 옆이나 대각선 아래로 당겨요',
+    body: (
+      <>
+        {frontBody}
+        <circle className="stretch-figure-ghost" cx="80" cy="66" r="18" />
+        <circle cx="98" cy="80" r="18" />
+        <path d="M80 116 L 90 96" />
+        <path d="M116 128 C 140 104, 138 66, 112 60" />
+        <circle className="stretch-figure-hands" cx="106" cy="62" r="5" />
+        <path d="M44 130 L 34 176" />
+        <circle className="stretch-figure-hands" cx="33" cy="180" r="5" />
+        <path d="M20 186 H 60" />
+        <path className="stretch-figure-arrow" d="M122 84 Q 130 96, 126 108" />
+        <path className="stretch-figure-arrow" d="M119 104 L 126 109 L 131 102" />
+      </>
+    ),
   },
 };
 
