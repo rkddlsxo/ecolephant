@@ -315,12 +315,6 @@ export interface components {
             caution_duration_ms: number;
             high_duration_ms: number;
             forward_head_suspected_ms: number;
-            /** @description posture_type=chin_forward(고개 앞으로 쏠림)인 주의 이상 시간. 유효 창 중 주의(caution)·높음(high) 자세의 시간을 자세 유형별로 더한 값. 정상 창은 유형이 없어 들어가지 않음. 통계 응답에는 항상 포함되고, 이 필드가 생기기 전에 저장된 세션 요약에는 없을 수 있음(0이 아니라 계산되지 않음). */
-            chin_forward_ms?: number;
-            /** @description posture_type=head_down(고개 숙임)인 주의 이상 시간. 유효 창 중 주의(caution)·높음(high) 자세의 시간을 자세 유형별로 더한 값. 정상 창은 유형이 없어 들어가지 않음. 통계 응답에는 항상 포함되고, 이 필드가 생기기 전에 저장된 세션 요약에는 없을 수 있음(0이 아니라 계산되지 않음). */
-            head_down_ms?: number;
-            /** @description posture_type=combined(쏠림과 숙임이 함께)인 주의 이상 시간. 유효 창 중 주의(caution)·높음(high) 자세의 시간을 자세 유형별로 더한 값. 정상 창은 유형이 없어 들어가지 않음. 통계 응답에는 항상 포함되고, 이 필드가 생기기 전에 저장된 세션 요약에는 없을 수 있음(0이 아니라 계산되지 않음). */
-            combined_posture_ms?: number;
             mean_display_angle_deg: number | null;
             within_range_percent: number | null;
             first_stage_alert_count: number;
