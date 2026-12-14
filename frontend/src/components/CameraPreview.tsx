@@ -119,7 +119,9 @@ export function CameraPreview({
           </div>
         )}
         {!playing && (
-          <div className="webcam-empty">{requesting ? '권한 요청 중' : '카메라 꺼짐'}</div>
+          <div className="webcam-empty">
+            {requesting ? '카메라 권한을 기다리고 있어요' : '켜기를 누르면 카메라가 켜져요'}
+          </div>
         )}
       </div>
       {camera.status === 'error' && (

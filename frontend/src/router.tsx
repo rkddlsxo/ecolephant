@@ -41,7 +41,7 @@ const session = createRoute({
   path: '/history/$sessionId',
   component: lazyRouteComponent(() => import('./pages/SessionPage'), 'SessionPage'),
 });
-const placeholderPages = () => import('./pages/PlaceholderPages');
+const settingsPages = () => import('./pages/SettingsPages');
 const calibration = createRoute({
   getParentRoute: () => root,
   path: '/calibration',
@@ -64,17 +64,17 @@ const statisticsPeriod = createRoute({
 const notificationSettings = createRoute({
   getParentRoute: () => root,
   path: '/settings/notifications',
-  component: lazyRouteComponent(placeholderPages, 'NotificationSettingsPage'),
+  component: lazyRouteComponent(settingsPages, 'NotificationSettingsPage'),
 });
 const deviceSettings = createRoute({
   getParentRoute: () => root,
   path: '/settings/devices',
-  component: lazyRouteComponent(placeholderPages, 'DeviceSettingsPage'),
+  component: lazyRouteComponent(settingsPages, 'DeviceSettingsPage'),
 });
 const accountSettings = createRoute({
   getParentRoute: () => root,
   path: '/settings/account',
-  component: lazyRouteComponent(placeholderPages, 'AccountSettingsPage'),
+  component: lazyRouteComponent(settingsPages, 'AccountSettingsPage'),
 });
 export const router = createRouter({
   routeTree: root.addChildren([

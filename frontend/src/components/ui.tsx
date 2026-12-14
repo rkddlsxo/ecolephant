@@ -28,8 +28,14 @@ export function Toggle({
   checked,
   disabled = false,
   onChange,
+  icon,
+  tone,
 }: {
   label: string;
+  /** 둥근 그림 칸에 넣을 아이콘 (친근한 카드 모양으로 바뀜) */
+  icon?: ReactNode;
+  /** 켜졌을 때 카드 색 */
+  tone?: 'peanut' | 'sky' | 'mint';
   /** One short line under the label: what turning it on does, or why it is unavailable. */
   description?: ReactNode;
   checked: boolean;
@@ -37,7 +43,14 @@ export function Toggle({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <label className={`toggle-label ${disabled ? 'is-disabled' : ''}`}>
+    <label
+      className={`toggle-label ${disabled ? 'is-disabled' : ''} ${icon ? `has-icon tone-${tone ?? 'sky'}` : ''} ${checked ? 'is-on' : ''}`}
+    >
+      {icon && (
+        <span className="toggle-icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       <span className="toggle-text">
         <span className="toggle-name">{label}</span>
         {description && <span className="toggle-description">{description}</span>}
@@ -95,6 +108,10 @@ export function Notice({
       {children}
     </div>
   );
+}
+/** 빈 화면의 작은 코끼리: 회색 상자 아이콘 대신, 다른 화면과 같은 얼굴 */
+export function EmptyMascot({ size = 64 }: { size?: number }) {
+  return <img className="empty-mascot" src="/mascot.png" alt="" width={size} height={size} />;
 }
 export function Loading() {
   return (

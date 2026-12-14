@@ -23,7 +23,6 @@
     "@radix-ui/react-switch": "1.4.1",
     "@tanstack/react-query": "5.104.3",
     "@tanstack/react-router": "1.170.45",
-    "aws-amplify": "6.22.2",
     "axios": "1.20.0",
     "class-variance-authority": "0.7.1",
     "lucide-react": "0.577.0",

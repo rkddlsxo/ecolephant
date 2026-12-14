@@ -14,8 +14,6 @@ const authConfig = resolveAuthConfig(
     VITE_LOCAL_TOKEN: import.meta.env.DEV ? import.meta.env.VITE_LOCAL_TOKEN : undefined,
     VITE_AUTH_MODE: import.meta.env.VITE_AUTH_MODE,
     VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL,
-    VITE_COGNITO_USER_POOL_ID: import.meta.env.VITE_COGNITO_USER_POOL_ID,
-    VITE_COGNITO_CLIENT_ID: import.meta.env.VITE_COGNITO_CLIENT_ID,
   },
   window.location.origin,
 );

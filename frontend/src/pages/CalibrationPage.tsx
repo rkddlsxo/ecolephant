@@ -1,4 +1,4 @@
-import { Lightbulb, Move, ScanFace, Sofa, Sun } from 'lucide-react';
+import { Lightbulb, Move, ScanFace, ShieldCheck, Sofa, Sun } from 'lucide-react';
 import { CameraPreview } from '../components/CameraPreview';
 import { CalibrationControl } from '../features/measurement/CalibrationControl';
 
@@ -31,14 +31,29 @@ export function CalibrationPage() {
         <div>
           <h1>표준 자세 등록</h1>
           <p className="page-description">
-            측정 전에 지금의 편한 자세를 표준 자세로 등록해요. 측정 중에는 이 자세에서 얼마나
-            벗어났는지를 확인해요.
+            평소처럼 편하게 앉은 자세를 기억해 두고, 측정할 때 여기서 얼마나 벗어났는지 알려 드려요.
           </p>
         </div>
       </div>
 
       <div className="calibration-layout">
-        <CameraPreview analyze />
+        <div className="calibration-main">
+          <CameraPreview analyze />
+          <section className="panel calibration-card" aria-labelledby="calibration-tips-title">
+            <h2 id="calibration-tips-title">
+              <Lightbulb size={18} aria-hidden="true" />
+              등록 전에 확인해 주세요
+            </h2>
+            <ul className="calibration-tips">
+              {tips.map(({ Icon, text }) => (
+                <li key={text}>
+                  <Icon size={16} aria-hidden="true" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
 
         <div className="calibration-side">
           <section className="panel calibration-card" aria-labelledby="calibration-steps-title">
@@ -56,29 +71,14 @@ export function CalibrationPage() {
                 </li>
               ))}
             </ol>
+            <p className="calibration-disclaimer">
+              <ShieldCheck size={14} aria-hidden="true" />
+              표준 자세는 사용자의 평소 편한 자세일 뿐, 바른 자세의 의학적 기준이 아니에요.
+            </p>
             <CalibrationControl />
-          </section>
-
-          <section className="panel calibration-card" aria-labelledby="calibration-tips-title">
-            <h2 id="calibration-tips-title">
-              <Lightbulb size={18} aria-hidden="true" />
-              등록 전에 확인해 주세요
-            </h2>
-            <ul className="calibration-tips">
-              {tips.map(({ Icon, text }) => (
-                <li key={text}>
-                  <Icon size={16} aria-hidden="true" />
-                  {text}
-                </li>
-              ))}
-            </ul>
           </section>
         </div>
       </div>
-
-      <p className="calibration-disclaimer">
-        표준 자세는 사용자의 평소 편한 자세일 뿐, 바른 자세의 의학적 기준이 아니에요.
-      </p>
     </div>
   );
 }

@@ -161,9 +161,9 @@ describe('session export', () => {
       ],
     });
     setup();
-    expect(await screen.findByText('1초 미만')).toBeInTheDocument();
-    expect(screen.getByText('100.0%')).toBeInTheDocument();
-    expect(screen.getByText('정상 1초 미만')).toBeInTheDocument();
+    // 수치 칸(유효 측정 시간)과 도넛 범례(정상 시간) 모두 0초가 아니라 '1초 미만'
+    expect((await screen.findAllByText('1초 미만')).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('img', { name: /정상 100\.0%/ })).toBeInTheDocument();
     expect(screen.getByText('평균 각도(추정)').nextSibling).toHaveTextContent('8.3°');
     // 알림이 없으면 교정 지표를 0으로 채우지 않음
     expect(screen.getByText('알림 후 자세 변화').nextSibling).toHaveTextContent('—');

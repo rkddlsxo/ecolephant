@@ -1,15 +1,24 @@
 import { useMemo, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { Mode } from '@ecolephant/ai';
-import { BarChart3, Inbox, ListChecks, Trash2 } from 'lucide-react';
+import { BarChart3, ListChecks, Trash2 } from 'lucide-react';
 import { api, errorMessage } from '../api/client';
 import type { Statistics } from '../api/client';
 import { Select } from '../components/Select';
-import { StatisticsTables } from '../features/history/StatisticsTables';
+import { ModeBreakdown, ModeRecordsTable } from '../features/statistics/ModeBreakdown';
 import { useSeoulDayEnd } from '../features/history/useSeoulDayEnd';
 import { SessionRows } from '../features/history/SessionRows';
 import { useDeleteAllSessions } from '../features/history/useDeleteAllSessions';
-import { Button, ErrorState, Loading, Modal, modeLabel, Notice } from '../components/ui';
+import {
+  Button,
+  EmptyMascot,
+  ErrorState,
+  formatDuration,
+  Loading,
+  Modal,
+  modeLabel,
+  Notice,
+} from '../components/ui';
 
 const dayOptions = [
   { value: '1', label: '오늘' },
@@ -76,6 +85,7 @@ export function HistoryPage() {
   });
   const items = sessions.data?.pages.flatMap((page) => page.items) ?? [];
   const groups = stats.data?.groups ?? [];
+  const unassigned = mode ? 0 : (stats.data?.unassigned_unknown_duration_ms ?? 0);
   return (
     <div className="history-page">
       <div className="page-heading">
@@ -111,12 +121,28 @@ export function HistoryPage() {
         ) : stats.isError ? (
           <ErrorState error={errorMessage(stats.error)} retry={() => void stats.refetch()} />
         ) : (
-          <StatisticsTables
-            groups={groups}
-            unit={unit}
-            unassigned={mode ? 0 : (stats.data?.unassigned_unknown_duration_ms ?? 0)}
-            range={range}
-          />
+          <>
+            {(groups.length > 0 || !unassigned) && (
+              <ModeBreakdown groups={groups} unit={unit} range={range} records={false} />
+            )}
+            {/* 통계·추이 탭과 같은 날짜별 표 + 방식별 '전체 기간 자세히 보기' */}
+            {groups.length > 0 && (
+              <>
+                <h3 className="mode-periods-title stats-table-title">
+                  {unit === 'day' ? '날짜별' : '시간별'} 통계
+                </h3>
+                <ModeRecordsTable groups={groups} unit={unit} range={range} />
+              </>
+            )}
+            {unassigned > 0 && (
+              <div className="period-notes">
+                <p className="service-note">
+                  측정 방식을 알 수 없는 미분류 시간 {formatDuration(unassigned)}은 통계에서 빠져
+                  있어요.
+                </p>
+              </div>
+            )}
+          </>
         )}
       </section>
       <section className="panel service-panel">
@@ -141,7 +167,7 @@ export function HistoryPage() {
           <SessionRows items={items} />
         ) : (
           <div className="history-empty">
-            <Inbox size={28} aria-hidden="true" />
+            <EmptyMascot />
             <p>이 기간에는 기록이 없어요.</p>
           </div>
         )}

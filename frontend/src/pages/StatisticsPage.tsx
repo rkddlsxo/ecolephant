@@ -1,20 +1,14 @@
 import { useMemo, useState } from 'react';
+import { Buddy } from '../components/Buddy';
 import { useQuery } from '@tanstack/react-query';
-import { policy, type Mode } from '@ecolephant/ai';
-import { Bell, ChevronDown, Clock, FileText, HelpCircle, Table2, TrendingUp } from 'lucide-react';
+import type { Mode } from '@ecolephant/ai';
+import { Bell, Clock, FileText, HelpCircle, TrendingUp } from 'lucide-react';
 import { api, errorMessage } from '../api/client';
 import { Select } from '../components/Select';
 import { Button, ErrorState, formatDuration, Loading, modeLabel, Notice } from '../components/ui';
 import { BarChart, LineChart, SERIES_COLORS } from '../features/statistics/charts';
-import {
-  buildStatsView,
-  groupName,
-  splitByPolicy,
-  trendNote,
-  type Unit,
-} from '../features/statistics/model';
-import { StateDonut } from '../features/statistics/StateDonut';
-import { StatisticsTables } from '../features/history/StatisticsTables';
+import { buildStatsView, trendNote, type Unit } from '../features/statistics/model';
+import { ModeBreakdown, ModeRecordsTable } from '../features/statistics/ModeBreakdown';
 import { useSeoulDayEnd } from '../features/history/useSeoulDayEnd';
 
 /** 서버 통계 조회는 최대 366일이라 '전체'는 오늘까지 최근 366일 */
@@ -81,7 +75,6 @@ export function StatisticsPage() {
   const unassigned = mode ? 0 : (stats.data?.unassigned_unknown_duration_ms ?? 0);
 
   const view = useMemo(() => buildStatsView(groups, unit), [groups, unit]);
-  const byPolicy = useMemo(() => splitByPolicy(groups), [groups]);
 
   const trend = trendNote(view);
   const [pdfState, setPdfState] = useState<'idle' | 'loading' | 'error'>('idle');
@@ -173,21 +166,43 @@ export function StatisticsPage() {
           </div>
         </section>
       ) : (
-        <>
-          <div className="stats-tiles">
-            <div className="stats-tile">
-              <span>
-                <Clock size={16} aria-hidden="true" />
-                유효 측정 시간
-              </span>
-              <strong>{formatDuration(view.totalValid)}</strong>
-            </div>
+        <div className="stats-board">
+          <Buddy>
+            <p>이 기간에 {formatDuration(view.totalValid)} 동안 자세를 같이 봤어요.</p>
+            <p className="buddy-sub">측정 방식을 누르면 정상·주의·높음이 얼마였는지 보여 드려요.</p>
+          </Buddy>
+
+          <div className="stats-tile stats-hero">
+            <span>
+              <Clock size={16} aria-hidden="true" />
+              유효 측정 시간
+            </span>
+            <strong key={view.totalValid} className="value-swap">
+              {formatDuration(view.totalValid)}
+            </strong>
+            <small>판단할 수 있었던 시간만 셌어요</small>
+          </div>
+
+          {groups.length > 0 && (
+            <section className="panel stats-chart-panel stats-modes">
+              <h2 className="history-section-title">측정 방식별</h2>
+              <p className="stats-note">
+                방식을 누르면 자세 상태가 펼쳐져요. {unit === 'day' ? '날짜별' : '시간별'} 기록은
+                아래 표에 있어요. 판단 불가 시간은 빠져 있어요.
+              </p>
+              <ModeBreakdown groups={groups} unit={unit} range={range} records={false} />
+            </section>
+          )}
+
+          <div className="stats-side">
             <div className="stats-tile">
               <span>
                 <Bell size={16} aria-hidden="true" />
                 1차 알림
               </span>
-              <strong>{view.totalAlerts}회</strong>
+              <strong key={view.totalAlerts} className="value-swap">
+                {view.totalAlerts}회
+              </strong>
               {view.totalCorrected != null && (
                 <small>알림 후 자세 변화 {view.totalCorrected}회</small>
               )}
@@ -197,44 +212,16 @@ export function StatisticsPage() {
                 <HelpCircle size={16} aria-hidden="true" />
                 미분류 시간
               </span>
-              <strong>{mode ? '—' : formatDuration(unassigned)}</strong>
+              <strong key={mode ? '—' : unassigned} className="value-swap">
+                {mode ? '—' : formatDuration(unassigned)}
+              </strong>
+              <small>측정 방식을 알 수 없는 시간</small>
             </div>
           </div>
 
-          {groups.length > 0 && (
-            <section className="panel stats-chart-panel">
-              <div className="session-section-head state-donut-head">
-                <h2 className="history-section-title">자세 상태 분포</h2>
-                <p className="stats-note state-donut-note">
-                  지금 판정 기준({policy.policy_id})으로 잰 유효 측정 시간 기준이에요. 판단 불가
-                  시간은 빠져 있고, 측정 방식·출처가 다르면 따로 그려요.
-                </p>
-              </div>
-              {byPolicy.current.length > 0 ? (
-                <div className="state-donuts">
-                  {byPolicy.current.map((group) => (
-                    <StateDonut
-                      key={`${group.data_source}:${group.active_mode}:${group.policy_id}`}
-                      title={groupName(group)}
-                      metrics={group.summary}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <p className="service-note">이 기간에는 지금 판정 기준으로 잰 기록이 없어요.</p>
-              )}
-              {byPolicy.older.length > 0 && (
-                <p className="stats-note" data-testid="older-policy-note">
-                  이전 판정 기준으로 잰 기록 {formatDuration(byPolicy.olderValidMs)}은 기준이 달라
-                  분포에서 뺐어요. 아래 표에서 확인할 수 있어요.
-                </p>
-              )}
-            </section>
-          )}
-
           {view.labels.length > 0 && (
             <>
-              <section className="panel stats-chart-panel">
+              <section className="panel stats-chart-panel stats-trend">
                 <div className="session-section-head">
                   <h2 className="history-section-title">정상 범위 비율 추이</h2>
                   {view.series.length > 1 && (
@@ -261,7 +248,7 @@ export function StatisticsPage() {
                 )}
               </section>
 
-              <section className="panel stats-chart-panel">
+              <section className="panel stats-chart-panel stats-valid">
                 <h2 className="history-section-title">유효 측정 시간</h2>
                 <BarChart
                   points={view.validByStart}
@@ -274,19 +261,13 @@ export function StatisticsPage() {
             </>
           )}
 
-          <details className="panel stats-table-panel">
-            <summary>
-              <Table2 size={18} aria-hidden="true" />
-              표로 보기
-              <span className="stats-table-toggle" aria-hidden="true">
-                <ChevronDown size={18} />
-              </span>
-            </summary>
-            <div className="history-page stats-table-body">
-              <StatisticsTables groups={groups} unit={unit} unassigned={unassigned} range={range} />
-            </div>
-          </details>
-        </>
+          {groups.length > 0 && (
+            <section className="panel stats-chart-panel stats-records">
+              <h2 className="history-section-title">{unit === 'day' ? '날짜별' : '시간별'} 통계</h2>
+              <ModeRecordsTable groups={groups} unit={unit} range={range} />
+            </section>
+          )}
+        </div>
       )}
     </div>
   );

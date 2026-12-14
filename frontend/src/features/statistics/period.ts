@@ -29,6 +29,13 @@ const dayFormat = new Intl.DateTimeFormat('ko-KR', {
   day: 'numeric',
   weekday: 'short',
 });
+const yearFormat = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric' });
+const yearDayFormat = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
 const hourFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   month: 'long',
@@ -42,7 +49,12 @@ export function periodTitle(period: PeriodSearch) {
   if (kind === 'hour') return hourFormat.format(new Date(period.from));
   if (kind === 'day') return dayFormat.format(new Date(period.from));
   // to는 포함하지 않는 끝 시각이라 마지막 날은 1ms 앞으로 표시
-  return `${dayFormat.format(new Date(period.from))} ~ ${dayFormat.format(new Date(Date.parse(period.to) - 1))}`;
+  const from = new Date(period.from);
+  const last = new Date(Date.parse(period.to) - 1);
+  // 해가 바뀌면 "12월 15일 ~ 12월 15일"처럼 헷갈리지 않게 연도를 붙임
+  if (yearFormat.format(from) !== yearFormat.format(last))
+    return `${yearDayFormat.format(from)} ~ ${yearDayFormat.format(last)}`;
+  return `${dayFormat.format(from)} ~ ${dayFormat.format(last)}`;
 }
 
 export function periodSubtitle(period: PeriodSearch) {

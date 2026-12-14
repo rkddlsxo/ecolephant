@@ -22,6 +22,7 @@ import {
 import { backgroundProbe } from './background-probe';
 import { pageOutOfView, systemAlert, type SystemAlertResult } from './system-alert';
 import { cameraPipeline } from './camera-pipeline';
+import { DEMO_ROUTINE_MS, demoTiming } from './demo-timing';
 import { initialMeasurement, useMeasurement } from '../../state/measurement';
 import { usePreferences } from '../../state/preferences';
 
@@ -31,11 +32,16 @@ const OVERLAY_RESULT_TIMEOUT_MS = 3000;
 /** Hourly stretch routine: every hour of actual measuring time (ai stretching.ts, 2026-12-04). */
 const HOURLY_ROUTINE_MS = 60 * 60 * 1000;
 
-/** `?routine=1m` (development only) shows the routine after one minute, for checking the screen. */
+/**
+ * `?routine=1m` (development only) shows the routine after one minute, for checking the screen.
+ * VITE_DEMO_TIMING=1 shortens it to 10 s for demos.
+ */
 export function hourlyRoutineEveryMs(
   search: string = typeof location === 'undefined' ? '' : location.search,
   dev: boolean = import.meta.env.DEV,
+  demo: boolean = demoTiming,
 ): number {
+  if (demo) return DEMO_ROUTINE_MS;
   return dev && new URLSearchParams(search).get('routine') === '1m' ? 60_000 : HOURLY_ROUTINE_MS;
 }
 
@@ -274,7 +280,10 @@ class MeasurementController {
           command.elapsedMs,
         );
         systemAlert.close();
-        useMeasurement.setState({ alert: null });
+        useMeasurement.setState((state) => ({
+          alert: null,
+          cheer: command.outcome === 'corrected' ? state.cheer + 1 : state.cheer,
+        }));
       }
     }
   }

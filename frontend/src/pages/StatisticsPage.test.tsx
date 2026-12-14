@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { policy } from '@ecolephant/ai';
 
@@ -8,7 +9,31 @@ const mocks = vi.hoisted(() => ({
   createStatisticsPdf: vi.fn(),
   navigate: vi.fn(),
 }));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => mocks.navigate }));
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => mocks.navigate,
+  Link: ({
+    children,
+    to,
+    search,
+    params,
+    className,
+  }: {
+    children: ReactNode;
+    to: string;
+    search?: object;
+    params?: { sessionId: string };
+    className?: string;
+  }) => (
+    <a
+      href={to}
+      className={className}
+      data-search={search ? JSON.stringify(search) : undefined}
+      data-testid={params ? `session-${params.sessionId}` : undefined}
+    >
+      {children}
+    </a>
+  ),
+}));
 vi.mock('../features/pdf/statistics-report', () => ({
   createStatisticsPdf: mocks.createStatisticsPdf,
 }));
@@ -74,7 +99,12 @@ test('sums additive totals across groups and charts ratios per mode', async () =
   // 방식이 다르면 선을 따로 그리고, 이름표가 붙음
   expect(screen.getAllByText('웹캠 · 테스트').length).toBeGreaterThan(0);
   expect(screen.queryByTestId('trend-note')).not.toBeInTheDocument();
-  expect(screen.getAllByText(/웹캠 · 테스트 · 기준 p1/).length).toBeGreaterThan(0);
+  // 측정 방식별 목록: 접힌 채로 방식 이름만 보임
+  const rows = [...document.querySelectorAll('.mode-row')];
+  expect(rows.map((row) => row.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
+  expect(rows[0]).toHaveTextContent('웹캠');
+  expect(rows[1]).toHaveTextContent('AirPods');
+  expect(document.querySelector('.mode-detail')).toBeNull();
 });
 
 test('changing the mode filter requests that mode and hides unassigned time', async () => {
@@ -84,7 +114,7 @@ test('changing the mode filter requests that mode and hides unassigned time', as
   });
   setup();
   await screen.findAllByText('1분 0초');
-  // 판정 기준이 하나뿐이면 표에 정책 ID를 붙이지 않음
+  // 방식 이름 옆에 정책 ID를 붙이지 않음
   expect(screen.queryByText(/기준 p1/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /^방식 / }));
   fireEvent.click(screen.getByRole('option', { name: '웹캠' }));
@@ -116,29 +146,58 @@ test('starts with every filter on 전체 and lets in-progress sessions be exclud
   );
 });
 
-test('opens detailed statistics from both the total row and a period row', async () => {
+test('opens a mode to see its details and links to the whole range and each period', async () => {
   mocks.api.statistics.mockResolvedValue({
     groups: [group('webcam', 'p1', 60000, 0)],
     unassigned_unknown_duration_ms: 0,
   });
   setup();
-  const total = await screen.findByRole('table', { name: '전체 통계' });
-  fireEvent.click(within(total).getByTitle(/웹캠 전체 통계 보기/));
-  const call = mocks.navigate.mock.calls[0]![0];
-  expect(call).toMatchObject({ to: '/statistics/period', search: { mode: 'webcam' } });
+  // 방식이 하나뿐이면 처음부터 펼쳐 둠
+  const row = await screen.findByRole('button', { name: /웹캠/, expanded: true });
+  const all = screen.getByRole('link', { name: /웹캠\s*전체 기간 자세히 보기/ });
+  expect(all).toHaveAttribute('href', '/statistics/period');
+  const search = JSON.parse(all.getAttribute('data-search')!);
+  expect(search.mode).toBe('webcam');
   // 화면에서 조회한 기간(기본 '전체' = 최근 366일)
-  expect(Date.parse(call.search.to) - Date.parse(call.search.from)).toBe(366 * 86400000);
-  mocks.navigate.mockClear();
-
-  const table = screen.getByRole('table', { name: '기간별 통계' });
-  const row = within(table).getByTitle(/웹캠 통계 보기/);
-  fireEvent.click(row);
-  expect(mocks.navigate).toHaveBeenCalledWith({
-    to: '/statistics/period',
-    search: { from: '2026-10-31T15:00:00Z', to: '2026-11-01T15:00:00Z', mode: 'webcam' },
+  expect(Date.parse(search.to) - Date.parse(search.from)).toBe(366 * 86400000);
+  const period = document.querySelector('a.mode-period')!;
+  expect(JSON.parse(period.getAttribute('data-search')!)).toEqual({
+    from: '2026-10-31T15:00:00Z',
+    to: '2026-11-01T15:00:00Z',
+    mode: 'webcam',
   });
-  fireEvent.keyDown(row, { key: 'Enter' });
-  expect(mocks.navigate).toHaveBeenCalledTimes(2);
+  fireEvent.click(row);
+  expect(row).toHaveAttribute('aria-expanded', 'false');
+  expect(document.querySelector('.mode-detail')).toBeNull();
+});
+
+test('adds one line of posture types to the mode detail when the server sends them', async () => {
+  const webcam = group('webcam', 'p1', 60000, 0);
+  webcam.summary = {
+    ...webcam.summary,
+    caution_duration_ms: 20000,
+    high_duration_ms: 20000,
+    chin_forward_ms: 10000,
+    head_down_ms: 20000,
+    combined_posture_ms: 10000,
+  } as typeof webcam.summary;
+  mocks.api.statistics.mockResolvedValue({ groups: [webcam], unassigned_unknown_duration_ms: 0 });
+  setup();
+  await screen.findByRole('button', { name: /웹캠/, expanded: true });
+  // combined는 화면 규칙대로 고개 숙임에 들어감
+  expect(document.querySelector('.mode-posture-types')).toHaveTextContent(
+    '주의 이상일 때 고개 숙임 75% · 앞으로 쏠림 25%',
+  );
+});
+
+test('shows no posture-type line for summaries without the fields', async () => {
+  mocks.api.statistics.mockResolvedValue({
+    groups: [group('webcam', 'p1', 60000, 0)],
+    unassigned_unknown_duration_ms: 0,
+  });
+  setup();
+  await screen.findByRole('button', { name: /웹캠/, expanded: true });
+  expect(document.querySelector('.mode-posture-types')).toBeNull();
 });
 
 test('downloads a statistics PDF that uses the same filters and numbers as the screen', async () => {
@@ -202,18 +261,19 @@ test('draws one ratio line per mode, using only each mode’s latest judging pol
   expect(view.olderPolicies).toBe(1);
 });
 
-test('draws the state donuts only for the current judging policy', async () => {
+test('shows one row per mode and leaves out records of another judging policy', async () => {
   mocks.api.statistics.mockResolvedValue({
     groups: [
-      group('webcam', policy.policy_id, 60000, 0),
       group('webcam', 'draft-web-v1', 56000, 0),
+      group('webcam', policy.policy_id, 60000, 0),
     ],
     unassigned_unknown_duration_ms: 0,
   });
   setup();
-  const note = await screen.findByTestId('older-policy-note');
-  expect(note).toHaveTextContent('이전 판정 기준으로 잰 기록 0분 56초');
-  const donuts = document.querySelector('.state-donuts')!;
-  expect(within(donuts as HTMLElement).queryByText(/draft-web-v1/)).not.toBeInTheDocument();
-  expect(donuts.children).toHaveLength(1);
+  await screen.findAllByText('1분 56초');
+  expect(document.querySelectorAll('.mode-row')).toHaveLength(1);
+  // 지금 기준 기록만 보여 주고, 이전 기준 기록은 비율을 합칠 수 없어 보이지 않음. 기준 ID도 안 씀
+  expect(document.querySelector('.mode-source')).toHaveTextContent('테스트 기록');
+  expect(document.body).not.toHaveTextContent('draft-web-v1');
+  expect(document.body).not.toHaveTextContent('0분 56초');
 });

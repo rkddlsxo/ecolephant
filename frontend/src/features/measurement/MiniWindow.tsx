@@ -5,6 +5,7 @@ import { alertMessage } from '@ecolephant/ai';
 import { formatDuration } from '../../components/ui';
 import { useMeasurement, type Phase } from '../../state/measurement';
 import { useLiveCamera } from '../camera/background-camera';
+import { MiniRoutineAsk, MiniRoutinePlayer, useMiniRoutine } from './MiniRoutine';
 import { levelLabel, postureLabel } from './labels';
 import { TurtleFilter } from './TurtleFilter';
 
@@ -98,6 +99,10 @@ export function closeMiniWindow() {
   current?.win.close();
 }
 
+/** 미니 창 문서는 about:blank라서 그림 주소는 이 앱 주소로 고정 */
+const mascotUrl =
+  typeof location === 'undefined' ? '/mascot.png' : new URL('/mascot.png', location.origin).href;
+
 function MiniWindowView() {
   const state = useMeasurement();
   const liveStream = useLiveCamera((value) => value.stream);
@@ -116,6 +121,8 @@ function MiniWindowView() {
     };
   }, [liveStream]);
 
+  const routineDue = state.routineDue && state.phase === 'active';
+  const routineOn = useMiniRoutine((value) => value.plan !== null);
   const level = state.phase === 'paused' ? null : (state.latest?.posture_level ?? null);
   const status =
     state.phase === 'paused'
@@ -141,12 +148,23 @@ function MiniWindowView() {
     >
       <video ref={video} className="mini-window-camera" muted playsInline aria-hidden="true" />
       {cameraOn && <TurtleFilter videoRef={video} />}
-      {!cameraOn && <p className="mini-window-off">카메라가 꺼져 있어요</p>}
+      {!cameraOn && (
+        <div className="mini-window-empty">
+          <img src={mascotUrl} alt="" width={56} height={56} />
+          <p className="mini-window-off">카메라가 꺼져 있어요</p>
+        </div>
+      )}
+      {/* 알림은 코끼리가 노란 말풍선으로 (앱의 다른 화면과 같은 말투) */}
+      {!alert && routineDue && !routineOn && <MiniRoutineAsk mascotUrl={mascotUrl} />}
+      {routineOn && <MiniRoutinePlayer />}
       {alert && (
-        <p className="mini-window-alert">
-          <strong>{alert.title}</strong>
-          {alert.body}
-        </p>
+        <div className="mini-window-alert">
+          <img src={mascotUrl} alt="" width={40} height={40} />
+          <p>
+            <strong>{alert.title}</strong>
+            {alert.body}
+          </p>
+        </div>
       )}
       <div className="mini-window-bar">
         <span className={`mini-window-dot level-${level ?? 'idle'}`} aria-hidden="true" />

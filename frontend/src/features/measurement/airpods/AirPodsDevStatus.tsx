@@ -51,13 +51,14 @@ export function AirPodsDevStatus() {
     <section className="airpods-panel" aria-label="AirPods 연결" data-testid="airpods-dev-status">
       <div className="airpods-head">
         <span className="airpods-icon" aria-hidden="true">
-          <Headphones size={16} />
+          <Headphones size={18} />
         </span>
-        <strong>AirPods</strong>
-        <span className="airpods-dev">개발용</span>
-        <span className={`airpods-state is-${tone[view.status]}`} role="status">
-          <span className="airpods-dot" aria-hidden="true" />
-          {airpodsStatusLabel[view.status]}
+        <span className="airpods-title">
+          <strong>AirPods</strong>
+          <span className={`airpods-state is-${tone[view.status]}`} role="status">
+            <span className="airpods-dot" aria-hidden="true" />
+            {airpodsStatusLabel[view.status]}
+          </span>
         </span>
       </div>
 

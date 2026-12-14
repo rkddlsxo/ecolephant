@@ -25,7 +25,11 @@ export function groupKey(group: Group) {
 export function groupName(group: Group) {
   return `${modeLabel[group.active_mode]} · ${group.data_source === 'real' ? '실제' : '테스트'}`;
 }
-/** 판정 기준이 하나뿐이면 정책 ID는 구분에 도움이 안 되므로, 둘 이상 섞였을 때만 표시한다. */
+/** 판정 기준 이름: 내부 ID(draft-web-v2 같은 것) 대신 지금/이전만 알려 준다. */
+export function policyLabel(group: Group, current: string = policy.policy_id) {
+  return group.policy_id === current ? '지금 기준' : '이전 기준';
+}
+/** 판정 기준이 하나뿐이면 기준 구분은 도움이 안 되므로, 둘 이상 섞였을 때만 표시한다. */
 export function showsPolicy(groups: Group[]) {
   return new Set(groups.map((g) => g.policy_id)).size > 1;
 }
@@ -74,10 +78,7 @@ export function latestPolicyPerMode(groups: Group[]) {
 /** 추이 그래프 아래 안내 문구 (줄 단위). 화면과 PDF가 같은 문장을 쓴다. */
 export function trendNote(view: StatsView) {
   if (view.olderPolicies === 0) return null;
-  return [
-    '측정 방식마다 가장 최근 판정 기준으로 잰 기록만 그렸어요.',
-    '이전 기준 기록은 기준이 달라 이어 그릴 수 없어서, 아래 표에서 확인해 주세요.',
-  ];
+  return ['측정 방식마다 가장 최근 판정 기준으로 잰 기록만 그렸어요.'];
 }
 
 /** 화면과 PDF가 같은 숫자를 쓰도록 통계 응답을 차트용으로 정리한다. */

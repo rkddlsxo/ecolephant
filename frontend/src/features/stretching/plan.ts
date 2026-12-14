@@ -1,3 +1,4 @@
+import { routineEveryLabel } from '../measurement/demo-timing';
 import type { HourlyRoutine, RoutineStep, StretchRecommendation } from '@ecolephant/ai';
 
 /**
@@ -29,7 +30,7 @@ export const planFromRecommendation = (recommendation: StretchRecommendation): G
 export const planFromRoutine = (
   routine: HourlyRoutine,
   text: { title: string; message: string } = {
-    title: '1시간 스트레칭 루틴',
+    title: `${routineEveryLabel} 스트레칭 루틴`,
     message: routine.message,
   },
 ): GuidePlan => ({

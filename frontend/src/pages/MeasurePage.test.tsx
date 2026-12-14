@@ -135,7 +135,9 @@ it('sends the user to calibration while the camera is off or there is no baselin
   render(<MeasurePage />);
   expect(screen.getByText(/카메라가 꺼져 있어요/)).toBeInTheDocument();
   expect(screen.getByText('표준 자세 등록으로')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '표준 자세를 먼저 등록해 주세요' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '시작' })).toBeDisabled();
+  expect(screen.queryByText('표준 자세를 먼저 등록해 주세요')).not.toBeInTheDocument();
+  expect(screen.queryByText(/표준 자세 대비 변화/)).not.toBeInTheDocument();
   cleanup();
   useCameraPipeline.setState({ status: 'running', hasBaseline: false });
   render(<MeasurePage />);
@@ -187,18 +189,13 @@ it('shows the posture type next to the level', () => {
   expect(screen.getByText('높음 · 고개 숙임')).toBeInTheDocument();
 });
 
-it('shows the kept camera and its off button in the same notice spot', async () => {
+it('does not repeat the kept camera in a notice on the measure page', async () => {
   const { useBackgroundCamera } = await import('../features/camera/background-camera');
-  const off = vi
-    .spyOn(await import('../features/camera/background-camera'), 'stopBackgroundCamera')
-    .mockImplementation(() => useBackgroundCamera.setState({ on: false }));
   cameraReady();
   useBackgroundCamera.setState({ on: true });
   render(<MeasurePage />);
-  expect(screen.getByText(/카메라 켜짐 · 표준 자세 등록됨/)).toBeInTheDocument();
-  expect(screen.queryByText('표준 자세 등록으로')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '카메라 끄기' }));
-  expect(off).toHaveBeenCalled();
+  expect(screen.queryByText(/카메라 켜짐 · 표준 자세 등록됨/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '카메라 끄기' })).not.toBeInTheDocument();
   useBackgroundCamera.setState({ on: false });
 });
 

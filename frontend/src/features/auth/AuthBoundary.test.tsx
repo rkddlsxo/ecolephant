@@ -28,14 +28,11 @@ function ProtectedApp() {
 }
 function setup(overrides: Partial<AuthAdapter> = {}) {
   const adapter: AuthAdapter = {
-    kind: 'cognito',
+    kind: 'demo',
     restore: vi.fn().mockResolvedValue(false),
-    signIn: vi.fn().mockResolvedValue('done'),
-    confirm: vi.fn().mockResolvedValue('done'),
+    signIn: vi.fn().mockResolvedValue(undefined),
     getToken: vi.fn().mockResolvedValue('ephemeral-test-token'),
     getOwnerId: vi.fn().mockResolvedValue('owner-a'),
-    requestReset: vi.fn().mockResolvedValue('code'),
-    confirmReset: vi.fn().mockResolvedValue(undefined),
     signOut: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
@@ -62,13 +59,13 @@ describe('authentication boundary', () => {
     const { adapter, cache } = setup();
     expect(await screen.findByRole('button', { name: '로그인' })).toBeEnabled();
     expect(screen.queryByText('보호된 기록')).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('이메일'), {
-      target: { value: 'user@example.invalid' },
+    fireEvent.change(screen.getByLabelText('아이디'), {
+      target: { value: 'user' },
     });
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'test-password' } });
     fireEvent.click(screen.getByRole('button', { name: '로그인' }));
     expect(await screen.findByText('보호된 기록')).toBeInTheDocument();
-    expect(adapter.signIn).toHaveBeenCalledWith('user@example.invalid', 'test-password');
+    expect(adapter.signIn).toHaveBeenCalledWith('user', 'test-password');
     cache.setQueryData(['private-history'], { owner: 'user-a' });
     fireEvent.click(screen.getByRole('button', { name: '로그아웃' }));
     await screen.findByRole('button', { name: '로그인' });
@@ -124,8 +121,8 @@ describe('authentication boundary', () => {
     await screen.findByRole('button', { name: '로그인' });
     await waitFor(() => expect(adapter.signOut).toHaveBeenCalled());
     useMeasurement.setState({ phase: 'completed', session: { id: 'private-session' } as Session });
-    fireEvent.change(screen.getByLabelText('이메일'), {
-      target: { value: 'other@example.invalid' },
+    fireEvent.change(screen.getByLabelText('아이디'), {
+      target: { value: 'other' },
     });
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'test-password' } });
     fireEvent.click(screen.getByRole('button', { name: '로그인' }));
@@ -154,8 +151,8 @@ describe('authentication boundary', () => {
     await expect(start).rejects.toThrow('authentication expired');
     await screen.findByRole('button', { name: '로그인' });
     await waitFor(() => expect(adapter.signOut).toHaveBeenCalled());
-    fireEvent.change(screen.getByLabelText('이메일'), {
-      target: { value: 'other@example.invalid' },
+    fireEvent.change(screen.getByLabelText('아이디'), {
+      target: { value: 'other' },
     });
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'test-password' } });
     fireEvent.click(screen.getByRole('button', { name: '로그인' }));
@@ -170,37 +167,6 @@ describe('authentication boundary', () => {
     const [secondBody, secondKey] = clientMock.api.create.mock.calls[1];
     expect(secondBody.client_session_id === firstBody.client_session_id).toBe(reuse);
     expect(secondKey === firstKey).toBe(reuse);
-  });
-
-  it('handles the first-login password challenge without exposing server errors', async () => {
-    const adapterSignIn = vi
-      .fn()
-      .mockResolvedValueOnce('new_password')
-      .mockRejectedValueOnce(new Error('private-provider-detail'));
-    const { adapter } = setup({ signIn: adapterSignIn });
-    await screen.findByRole('button', { name: '로그인' });
-    fireEvent.change(screen.getByLabelText('이메일'), {
-      target: { value: 'user@example.invalid' },
-    });
-    fireEvent.change(screen.getByLabelText('비밀번호'), {
-      target: { value: 'temporary-password' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '로그인' }));
-    fireEvent.change(await screen.findByLabelText('새 비밀번호'), {
-      target: { value: 'new-password' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '확인' }));
-    await screen.findByText('보호된 기록');
-    expect(adapter.confirm).toHaveBeenCalledWith('new-password');
-    fireEvent.click(screen.getByRole('button', { name: '로그아웃' }));
-    await screen.findByRole('button', { name: '로그인' });
-    fireEvent.change(screen.getByLabelText('이메일'), {
-      target: { value: 'user@example.invalid' },
-    });
-    fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'wrong-password' } });
-    fireEvent.click(screen.getByRole('button', { name: '로그인' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
-    expect(screen.getByRole('alert')).not.toHaveTextContent('private-provider-detail');
   });
 
   it('does not open private content when a saved session is invalid', async () => {
@@ -230,15 +196,15 @@ describe('authentication boundary', () => {
     const leaving = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);
-    fireEvent.change(screen.getByLabelText('이메일'), {
-      target: { value: 'different@example.invalid' },
+    fireEvent.change(screen.getByLabelText('아이디'), {
+      target: { value: 'different' },
     });
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'test-password' } });
     fireEvent.click(screen.getByRole('button', { name: '로그인' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('같은 계정');
     expect(screen.queryByText('보호된 기록')).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('이메일'), {
-      target: { value: 'original@example.invalid' },
+    fireEvent.change(screen.getByLabelText('아이디'), {
+      target: { value: 'original' },
     });
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'test-password' } });
     fireEvent.click(screen.getByRole('button', { name: '로그인' }));
@@ -282,11 +248,11 @@ describe('authentication boundary', () => {
     expect(login).toBeEnabled();
   });
 
-  it('clears the email and private cache before slow logout cleanup finishes', async () => {
+  it('clears the id and private cache before slow logout cleanup finishes', async () => {
     const { cache } = setup();
     await screen.findByRole('button', { name: '로그인' });
-    fireEvent.change(screen.getByLabelText('이메일'), {
-      target: { value: 'first@example.invalid' },
+    fireEvent.change(screen.getByLabelText('아이디'), {
+      target: { value: 'first' },
     });
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'test-password' } });
     fireEvent.click(screen.getByRole('button', { name: '로그인' }));
@@ -299,16 +265,16 @@ describe('authentication boundary', () => {
     vi.spyOn(cache, 'cancelQueries').mockReturnValueOnce(pending);
     fireEvent.click(screen.getByRole('button', { name: '로그아웃' }));
     await screen.findByRole('button', { name: '로그인' });
-    expect(screen.getByLabelText('이메일')).toHaveValue('');
+    expect(screen.getByLabelText('아이디')).toHaveValue('');
     expect(cache.getQueryData(['private-history'])).toBeUndefined();
     await act(async () => finish());
   });
 
-  it('does not show the previous email after an authentication expiry', async () => {
+  it('does not show the previous id after an authentication expiry', async () => {
     const { adapter } = setup();
     await screen.findByRole('button', { name: '로그인' });
-    fireEvent.change(screen.getByLabelText('이메일'), {
-      target: { value: 'first@example.invalid' },
+    fireEvent.change(screen.getByLabelText('아이디'), {
+      target: { value: 'first' },
     });
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'test-password' } });
     fireEvent.click(screen.getByRole('button', { name: '로그인' }));
@@ -317,26 +283,17 @@ describe('authentication boundary', () => {
     act(() => onFailure());
     await screen.findByRole('button', { name: '로그인' });
     await waitFor(() => expect(adapter.signOut).toHaveBeenCalled());
-    expect(screen.getByLabelText('이메일')).toHaveValue('');
+    expect(screen.getByLabelText('아이디')).toHaveValue('');
   });
 
-  it('recovers a password through a verification code', async () => {
-    const { adapter } = setup();
+  it('says plainly when the id or password is wrong', async () => {
+    setup({ signIn: vi.fn().mockRejectedValue(new Error('Unknown demo account')) });
     await screen.findByRole('button', { name: '로그인' });
-    fireEvent.change(screen.getByLabelText('이메일'), {
-      target: { value: 'user@example.invalid' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '비밀번호 찾기' }));
-    fireEvent.click(screen.getByRole('button', { name: '코드 받기' }));
-    fireEvent.change(await screen.findByLabelText('인증 코드'), { target: { value: '123456' } });
-    fireEvent.change(screen.getByLabelText('새 비밀번호'), { target: { value: 'new-password' } });
-    fireEvent.click(screen.getByRole('button', { name: '변경' }));
-    expect(await screen.findByRole('button', { name: '로그인' })).toBeEnabled();
-    expect(adapter.requestReset).toHaveBeenCalledWith('user@example.invalid');
-    expect(adapter.confirmReset).toHaveBeenCalledWith(
-      'user@example.invalid',
-      '123456',
-      'new-password',
-    );
+    fireEvent.change(screen.getByLabelText('아이디'), { target: { value: 'nobody' } });
+    fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: '로그인' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('아이디나 비밀번호가 맞지 않아요');
+    expect(document.body).not.toHaveTextContent('Unknown demo account');
+    expect(screen.queryByText('비밀번호 찾기')).not.toBeInTheDocument();
   });
 });

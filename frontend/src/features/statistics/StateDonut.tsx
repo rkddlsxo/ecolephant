@@ -1,19 +1,20 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Metrics } from '../../api/client';
 import { formatDuration } from '../../components/ui';
 import { summaryView } from '../history/format';
+import { CountUp } from '../../components/CountUp';
+import { STATE_COLORS } from './StateBar';
 
-/** 타임라인·요약 막대와 같은 상태 색. 색만으로 구분하지 않도록 범례에 이름·시간·비율을 함께 씀 */
-export const STATE_COLORS = { normal: '#22c55e', caution: '#f59e0b', high: '#ef4444' } as const;
+export { STATE_COLORS };
 
-const SIZE = 132;
-const STROKE = 18;
+const SIZE = 156;
+const STROKE = 20;
 /** 호버한 조각은 이만큼 두꺼워짐. 반지름을 그만큼 줄여 SVG 밖으로 잘리지 않게 함 */
 const HOVER_EXTRA = 4;
 const RADIUS = (SIZE - STROKE - HOVER_EXTRA) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-/** 조각 사이 2px 틈 (바탕색) */
-const GAP = 2;
+/** 조각 사이 틈: 하얀 바탕 고리가 비쳐 조각이 또렷하게 나뉨 */
+const GAP = 3;
 
 const percent = (ms: number, total: number) => `${((ms / total) * 100).toFixed(1)}%`;
 
@@ -37,6 +38,10 @@ export function StateDonut({ title, metrics }: { title: string; metrics: Metrics
     return arc;
   });
   const active = hover ? parts.find((part) => part.key === hover) : undefined;
+  // 처음 보일 때 시계 방향으로 그려지는 마스크 (CSS state-donut-sweep)
+  const maskId = `donut-sweep-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  /** 터치 화면: 누르면 고정, 다시 누르면 해제 */
+  const toggle = (key: string) => setHover((current) => (current === key ? null : key));
 
   return (
     <figure className="state-donut">
@@ -58,10 +63,26 @@ export function StateDonut({ title, metrics }: { title: string; metrics: Metrics
                 cy={SIZE / 2}
                 r={RADIUS}
                 fill="none"
-                stroke="var(--color-soft)"
+                stroke="white"
                 strokeWidth={STROKE}
               />
-              <g transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}>
+              <defs>
+                <mask id={maskId} maskUnits="userSpaceOnUse">
+                  <circle
+                    className="state-donut-sweep"
+                    cx={SIZE / 2}
+                    cy={SIZE / 2}
+                    r={RADIUS}
+                    fill="none"
+                    stroke="white"
+                    strokeWidth={STROKE + HOVER_EXTRA + 2}
+                    strokeDasharray={CIRCUMFERENCE}
+                    style={{ ['--donut-length' as string]: CIRCUMFERENCE }}
+                    transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
+                  />
+                </mask>
+              </defs>
+              <g transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`} mask={`url(#${maskId})`}>
                 {arcs.map((arc) => (
                   <circle
                     key={arc.key}
@@ -74,34 +95,40 @@ export function StateDonut({ title, metrics }: { title: string; metrics: Metrics
                     strokeDasharray={`${arc.dash} ${CIRCUMFERENCE - arc.dash}`}
                     strokeDashoffset={-arc.offset}
                     opacity={hover && hover !== arc.key ? 0.45 : 1}
-                    onMouseEnter={() => setHover(arc.key)}
-                    onMouseLeave={() => setHover(null)}
-                    style={{ cursor: 'default', transition: 'opacity 0.15s ease' }}
+                    onPointerEnter={(event) => event.pointerType === 'mouse' && setHover(arc.key)}
+                    onPointerLeave={(event) => event.pointerType === 'mouse' && setHover(null)}
+                    onClick={() => toggle(arc.key)}
+                    className="state-donut-arc"
                   />
                 ))}
               </g>
             </svg>
             <div className="state-donut-center" aria-hidden="true">
-              {active ? (
-                <>
-                  <strong>{percent(active.ms, total)}</strong>
-                  <span>{active.label}</span>
-                </>
-              ) : (
-                <>
-                  <strong>{percent(parts[0].ms, total)}</strong>
-                  <span>정상</span>
-                </>
-              )}
+              {(() => {
+                const shownPart = active ?? parts[0];
+                return (
+                  <span
+                    key={shownPart.key}
+                    className="state-donut-center-value"
+                    style={{ ['--state' as string]: STATE_COLORS[shownPart.key] }}
+                  >
+                    <strong>
+                      <CountUp value={percent(shownPart.ms, total)} />
+                    </strong>
+                    <span>{active ? active.label : '정상'}</span>
+                  </span>
+                );
+              })()}
             </div>
           </div>
           <ul className="state-donut-legend">
             {parts.map((part) => (
               <li
                 key={part.key}
-                className={hover === part.key ? 'is-active' : undefined}
-                onMouseEnter={() => setHover(part.key)}
-                onMouseLeave={() => setHover(null)}
+                className={hover === part.key ? 'is-active' : hover ? 'is-dimmed' : undefined}
+                onPointerEnter={(event) => event.pointerType === 'mouse' && setHover(part.key)}
+                onPointerLeave={(event) => event.pointerType === 'mouse' && setHover(null)}
+                onClick={() => toggle(part.key)}
               >
                 <i style={{ background: STATE_COLORS[part.key] }} aria-hidden="true" />
                 <span>{part.label}</span>
