@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { guideLabel, routineTiming, type StretchAttempt } from '@ecolephant/ai';
+import { useEffect, useRef, useState } from 'react';
+import { guideLabel, type StretchAttempt } from '@ecolephant/ai';
+import { stretchTiming } from '../measurement/demo-timing';
 import { Camera, CameraOff, Check, Clock, Info, Monitor } from 'lucide-react';
 import { Button } from '../../components/ui';
 import { useLiveCamera } from '../camera/background-camera';
@@ -8,9 +9,10 @@ import { GuideSilhouette } from '../measurement/GuideSilhouette';
 import type { GuidePlan } from './plan';
 import { StretchFigure } from './StretchFigure';
 import { StretchSilhouette } from './StretchSilhouette';
+import { Mascot } from '../../components/Mascot';
 import { routineAttempts, routineTimer, stepMs } from './timer';
 
-const { restSeconds, changeSeconds } = routineTiming;
+const { restSeconds, changeSeconds } = stretchTiming;
 
 /**
  * Guided stretching: one stretch from a posture alert, or the hourly routine.
@@ -31,6 +33,8 @@ export function StretchGuide({
   onStart,
   onClose,
   closeLabel = '나중에 할게요',
+  camera = true,
+  titleOutside = false,
 }: {
   plan: GuidePlan;
   /** Pressed start: the measurement pauses from here. */
@@ -39,6 +43,11 @@ export function StretchGuide({
   onClose: (attempts: StretchAttempt[]) => void;
   /** Close button before starting; null hides it (a guide that is always on the page). */
   closeLabel?: string | null;
+  /** false: no camera button, the drawing alone (the phone app). */
+  camera?: boolean;
+  /** true: the page shows the routine's name, line and length (the elephant says them), so the
+   *  guide keeps only the order of the stretches. */
+  titleOutside?: boolean;
 }) {
   const { routine, steps, tip, caution } = plan;
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -127,13 +136,16 @@ export function StretchGuide({
   const { stretch, holdSeconds } = steps[index];
   const close = () => onClose(routineAttempts(elapsed, steps, restSeconds, changeSeconds));
 
-  const total = steps.length;
+  /** 동작마다 걸리는 시간: 그 구간 안에서 얼마나 찼는지 계산용 (구간 길이는 모두 같음) */
+  const spans = steps.map((step) => stepMs(step, restSeconds));
+  const bounds = steps.map((_, at) => at / steps.length);
   // Neck side stretch: right first, then left (its steps say so).
   const side: 'right' | 'left' =
     timer.phase === 'step' && timer.timer.phase !== 'done' && timer.timer.rep >= 2
       ? 'left'
       : 'right';
   const ring = ringProgress(timer, steps, restSeconds, changeSeconds);
+  const progress = routineProgress(spans, index, timer, finished);
   const mode =
     elapsed === null
       ? 'ready'
@@ -153,18 +165,30 @@ export function StretchGuide({
       aria-labelledby="stretch-guide-title"
     >
       {routine && (
-        <header className="stretch-head">
-          <div>
-            <p className="stretch-eyebrow">{routine.title}</p>
-            <p className="stretch-message">{routine.message}</p>
+        <header className={`stretch-head ${titleOutside ? 'is-order-only' : ''}`}>
+          {!titleOutside && (
+            <>
+              <div>
+                <p className="stretch-eyebrow">{routine.title}</p>
+                <p className="stretch-message">{routine.message}</p>
+              </div>
+              <span className="stretch-duration">
+                <Clock size={15} aria-hidden="true" />약 {durationLabel(routine.totalSeconds)}
+              </span>
+            </>
+          )}
+          {/* 루틴 전체가 한 줄 길: 지나온 만큼 파랗게 차오르고, 동작 사이에는 작은 점 */}
+          <div className="stretch-track" aria-hidden="true">
+            <span className="stretch-track-fill" style={{ width: `${progress * 100}%` }} />
+            {bounds.slice(1).map((at) => (
+              <i key={at} className="stretch-track-tick" style={{ left: `${at * 100}%` }} />
+            ))}
+            <span className="stretch-track-knob" style={{ left: `${progress * 100}%` }} />
           </div>
-          <span className="stretch-duration">
-            <Clock size={15} aria-hidden="true" />약 {durationLabel(routine.totalSeconds)}
-          </span>
           <ol
             className="stretch-stepper"
             aria-label="루틴 순서"
-            style={{ '--steps': total } as CSSProperties}
+            style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
           >
             {steps.map((step, position) => (
               <li
@@ -174,16 +198,14 @@ export function StretchGuide({
                   position < index || finished ? 'is-done' : position === index ? 'is-current' : ''
                 }
               >
-                <span className="stretch-stepper-bar" aria-hidden="true">
-                  <span
-                    style={{
-                      width: `${barFill(position, index, timer, step, finished) * 100}%`,
-                    }}
-                  />
+                <span className="stretch-stepper-name">
+                  {(position < index || finished) && (
+                    <Check size={13} strokeWidth={3} aria-hidden="true" />
+                  )}
+                  {step.stretch.name}
                 </span>
-                <span className="stretch-stepper-name">{step.stretch.name}</span>
                 <span className="stretch-stepper-meta">
-                  {step.holdSeconds}초 × {step.reps}회
+                  {step.holdSeconds}초 × {step.reps}번
                 </span>
               </li>
             ))}
@@ -191,64 +213,62 @@ export function StretchGuide({
         </header>
       )}
 
-      <div className="stretch-stage">
-        <video
-          ref={video}
-          className={`stretch-camera ${cameraShown ? '' : 'is-off'}`}
-          muted
-          playsInline
-          aria-hidden="true"
-        />
-        {!cameraShown && (
-          <p className="stretch-camera-off">
-            {cameraProblem ?? '카메라가 꺼져 있어도 그림을 보고 따라 할 수 있어요'}
-          </p>
-        )}
-        {routine && (
-          <span className="stretch-stage-count" aria-hidden="true">
-            {index + 1} / {total}
-          </span>
-        )}
-        {cameraShown ? (
-          <>
-            {elapsed === null ? (
-              <GuideSilhouette videoRef={video} mirrored fit={pipeline.guide === 'ok'} />
-            ) : (
-              <StretchSilhouette videoRef={video} id={stretch.id} side={side} />
-            )}
-            {elapsed === null && guideHint && (
-              <span
-                className={`stretch-fit-hint ${pipeline.guide === 'ok' ? 'is-fit' : ''}`}
-                role="status"
-              >
-                {guideHint}
-              </span>
-            )}
-            <div className="stretch-figure-card">
-              <StretchFigure id={stretch.id} />
-              <span>이 자세를 따라 해 보세요</span>
-            </div>
-          </>
-        ) : (
-          <div className="stretch-figure-layer">
-            <StretchFigure id={stretch.id} />
-            <span>이 자세를 따라 해 보세요</span>
-          </div>
-        )}
-        <button
-          type="button"
-          className="stretch-camera-toggle"
-          aria-pressed={cameraWanted}
-          title={live ? '측정용 카메라는 그대로 켜져 있고, 이 화면에서만 보였다 숨겨요' : undefined}
-          onClick={() => setCameraWanted((value) => !value)}
-        >
-          {cameraWanted ? (
-            <CameraOff size={15} aria-hidden="true" />
+      <div className="stretch-visual">
+        <div className="stretch-stage">
+          <video
+            ref={video}
+            className={`stretch-camera ${cameraShown ? '' : 'is-off'}`}
+            muted
+            playsInline
+            aria-hidden="true"
+          />
+          {cameraShown ? (
+            <>
+              {elapsed === null ? (
+                <GuideSilhouette videoRef={video} mirrored fit={pipeline.guide === 'ok'} />
+              ) : (
+                <StretchSilhouette videoRef={video} id={stretch.id} side={side} />
+              )}
+              {elapsed === null && guideHint && (
+                <span
+                  className={`stretch-fit-hint ${pipeline.guide === 'ok' ? 'is-fit' : ''}`}
+                  role="status"
+                >
+                  {guideHint}
+                </span>
+              )}
+              <div className="stretch-figure-card">
+                <StretchFigure id={stretch.id} />
+                <span>이 자세를 따라 해 보세요</span>
+              </div>
+            </>
           ) : (
-            <Camera size={15} aria-hidden="true" />
+            <div className="stretch-figure-layer">
+              <StretchFigure id={stretch.id} />
+              <span className="stretch-buddy">
+                <span>이 자세를 따라 해 보세요</span>
+              </span>
+            </div>
           )}
-          {cameraWanted ? '카메라 끄기' : '카메라 켜기'}
-        </button>
+          {camera && (
+            <button
+              type="button"
+              className="stretch-camera-toggle"
+              aria-pressed={cameraWanted}
+              title={
+                live ? '측정용 카메라는 그대로 켜져 있고, 이 화면에서만 보였다 숨겨요' : undefined
+              }
+              onClick={() => setCameraWanted((value) => !value)}
+            >
+              {cameraWanted ? (
+                <CameraOff size={15} aria-hidden="true" />
+              ) : (
+                <Camera size={15} aria-hidden="true" />
+              )}
+              {cameraWanted ? '카메라 끄기' : '카메라 켜기'}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="stretch-body">
@@ -264,15 +284,19 @@ export function StretchGuide({
                 className={`stretch-detail-item ${current ? 'is-current' : ''}`}
                 aria-hidden={current ? undefined : true}
               >
-                <Title
-                  id={current ? 'stretch-guide-title' : undefined}
-                  className="stretch-detail-title"
-                >
-                  {step.stretch.name}
-                </Title>
-                <p className="stretch-plan">
-                  {step.holdSeconds}초 유지 · {step.reps}회
-                </p>
+                <div className="stretch-detail-head">
+                  <Title
+                    id={current ? 'stretch-guide-title' : undefined}
+                    className="stretch-detail-title"
+                  >
+                    {step.stretch.name}
+                  </Title>
+                  <p className="stretch-plan">
+                    {step.reps === 1
+                      ? `${step.holdSeconds}초 동안 해요`
+                      : `${step.holdSeconds}초씩 ${step.reps}번 해요`}
+                  </p>
+                </div>
                 {step.eased && (
                   <p className="stretch-eased">
                     지난번에 끝까지 못 해서 {step.holdSeconds}초로 줄였어요
@@ -288,6 +312,18 @@ export function StretchGuide({
           })}
         </div>
 
+        {mode === 'done' && (
+          <div className="stretch-done" role="status">
+            <Mascot size={64} mood="happy" spray={1} />
+            <div className="stretch-done-text">
+              <strong>
+                {durationLabel(steps.reduce((sum, step) => sum + step.holdSeconds * step.reps, 0))}{' '}
+                동안 풀었어요
+              </strong>
+              <span>{[...new Set(steps.map((step) => step.stretch.name))].join(', ')}</span>
+            </div>
+          </div>
+        )}
         <div className={`stretch-timer is-${mode}`}>
           <div className="stretch-timer-readout" role="timer" aria-live="polite">
             <span className="stretch-ring">
@@ -346,7 +382,7 @@ export function StretchGuide({
               ) : (
                 <>
                   <strong>다 했어요</strong>
-                  <span>측정 중이었다면 다시 이어 가요</span>
+                  <span>수고했어요. 측정 중이었다면 다시 이어 가요</span>
                 </>
               )}
             </span>
@@ -379,29 +415,35 @@ export function StretchGuide({
           <Info size={16} aria-hidden="true" />
           {caution}
         </p>
+        {camera && !cameraShown && (
+          <p className="stretch-camera-off">
+            <Camera size={16} aria-hidden="true" />
+            {cameraProblem ?? '카메라가 꺼져 있어도 그림을 보고 따라 할 수 있어요'}
+          </p>
+        )}
       </div>
     </section>
   );
 }
 
 /**
- * How much of a stepper bar is navy: done stretches full, the current one by the time spent in
- * it (holds and the rests between), the rest and anything before start empty.
+ * 루틴 전체에서 지나온 비율. 길은 동작마다 같은 길이로 나뉘고, 끝난 동작 구간은 다 채우고
+ * 지금 동작 구간은 그 안에서 지난 시간만큼(유지와 사이 쉼 포함) 채운다.
+ * 동작 사이 준비 시간은 다음 동작 구간의 시작점에 머문다.
  */
-function barFill(
-  position: number,
+export function routineProgress(
+  spans: readonly number[],
   current: number,
   timer: ReturnType<typeof routineTimer>,
-  step: GuidePlan['steps'][number],
   finished: boolean,
 ) {
-  if (finished || position < current) return 1;
-  if (position > current || timer.phase !== 'step') return 0;
-  return Math.min(1, timer.stepMs / stepMs(step, restSeconds));
+  if (finished || timer.phase === 'done') return 1;
+  const inStep = timer.phase === 'step' ? Math.min(1, timer.stepMs / (spans[current] || 1)) : 0;
+  return (current + inStep) / spans.length;
 }
 
 /** "85초" → "1분 25초". */
-function durationLabel(seconds: number) {
+export function durationLabel(seconds: number) {
   const whole = Math.round(seconds);
   const minutes = Math.floor(whole / 60);
   const rest = whole % 60;

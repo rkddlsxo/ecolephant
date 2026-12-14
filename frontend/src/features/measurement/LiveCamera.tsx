@@ -1,4 +1,11 @@
-import { useEffect, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  type ComponentType,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { ArrowDownToLine, Ear, Lightbulb, ScanFace, ShieldCheck } from 'lucide-react';
 import { guideLabel, policy, type Level } from '@ecolephant/ai';
 import { useMeasurement } from '../../state/measurement';
 import { useWebcam } from '../camera/useWebcam';
@@ -56,22 +63,42 @@ const bands = policy.camera_change_thresholds;
 
 function ChangeMeter({
   label,
+  hint,
+  Icon,
   value,
   band,
   toward,
 }: {
   label: string;
+  /** 무엇이 달라졌는지 한 줄 (값의 뜻, 각도 아님) */
+  hint: string;
+  Icon: ComponentType<{ size?: number }>;
   value: number | null;
   band: Band;
   toward: 1 | -1;
 }) {
   const meter = meterPosition(value, band, toward);
   return (
-    <div className="live-meter">
+    <div
+      className={`live-meter level-${value === null ? 'none' : meter.level}`}
+      // 막대 바탕을 정상·주의·높음 구간 색으로 나눔
+      style={
+        {
+          '--caution-at': `${meter.caution * 100}%`,
+          '--high-at': `${meter.high * 100}%`,
+        } as CSSProperties
+      }
+    >
+      <span className="live-meter-icon" aria-hidden="true">
+        <Icon size={18} />
+      </span>
       <div className="live-meter-label">
-        <span>{label}</span>
+        <span className="live-meter-name">
+          {label}
+          <small>{hint}</small>
+        </span>
         <span className={`live-meter-level level-${meter.level}`}>
-          {value === null ? '—' : levelLabel[meter.level]}
+          {value === null ? '측정 전' : levelLabel[meter.level]}
         </span>
       </div>
       <div
@@ -152,23 +179,34 @@ function PostureView(props: Layout) {
       </div>
 
       <div className="live-camera-side">
-        <h2>표준 자세와 비교</h2>
+        <h2>평소 자세와 얼마나 달라졌을까요</h2>
         {bands && (
-          <>
+          <div className="live-meters">
             <ChangeMeter
               label="앞으로 쏠림"
+              hint="얼굴이 화면 쪽으로 다가간 정도"
+              Icon={ScanFace}
               value={props.forward}
               band={bands.forward}
               toward={1}
             />
-            <ChangeMeter label="귀 높이 내려감" value={props.drop} band={bands.drop} toward={-1} />
+            <ChangeMeter
+              label="귀 높이 내려감"
+              hint="귀가 평소보다 내려간 정도"
+              Icon={Ear}
+              value={props.drop}
+              band={bands.drop}
+              toward={-1}
+            />
             <ChangeMeter
               label="코 높이 내려감"
+              hint="코가 평소보다 내려간 정도"
+              Icon={ArrowDownToLine}
               value={props.noseDrop}
               band={bands.nose_drop}
               toward={-1}
             />
-          </>
+          </div>
         )}
         {props.angle != null && (
           <p className="live-camera-angle">
@@ -183,8 +221,18 @@ function PostureView(props: Layout) {
 }
 
 const barNote =
-  '막대는 등록한 표준 자세에서 얼마나 벗어났는지예요. 세로선이 주의·높음 기준이에요. 웹캠 값은 목 각도가 아니에요.';
+  '초록 칸에 머물면 평소 자세예요. 노란 칸부터 주의, 빨간 칸은 높음이에요. 웹캠 값은 목 각도가 아니에요.';
 const privacyNote = '영상은 이 기기에서만 분석하고 서버로 보내지 않아요.';
+
+function Tip({ icon, children }: { icon: 'idea' | 'privacy'; children: ReactNode }) {
+  const Icon = icon === 'idea' ? Lightbulb : ShieldCheck;
+  return (
+    <p className={`live-tip is-${icon}`}>
+      <Icon size={15} aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
+}
 
 /** Connects the page's playing camera to the measurement analysis (like the calibration page). */
 function useAnalysed(camera: ReturnType<typeof useWebcam>) {
@@ -248,8 +296,8 @@ export function LiveCamera() {
         overlay={<TurtleFilter videoRef={camera.videoRef} />}
         footer={
           <>
-            <p>{barNote}</p>
-            <p>{privacyNote}</p>
+            <Tip icon="idea">{barNote}</Tip>
+            <Tip icon="privacy">{privacyNote}</Tip>
           </>
         }
       />
@@ -287,11 +335,11 @@ export function PreviewCamera() {
         noseDrop={null}
         footer={
           <>
-            <p>
-              측정을 시작하면 막대가 움직이며 표준 자세에서 얼마나 벗어났는지 보여줘요.
+            <Tip icon="idea">
+              측정을 시작하면 막대가 움직여요. 초록 칸에 머물면 평소 자세예요.
               {pipeline.hasBaseline ? '' : ' 먼저 표준 자세를 등록해 주세요.'}
-            </p>
-            <p>{privacyNote}</p>
+            </Tip>
+            <Tip icon="privacy">{privacyNote}</Tip>
           </>
         }
       />

@@ -9,8 +9,25 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => mocks.navigate,
-  Link: ({ children, params }: { children: ReactNode; params: { sessionId: string } }) => (
-    <a href="#" data-testid={`session-${params.sessionId}`}>
+  Link: ({
+    children,
+    to,
+    search,
+    params,
+    className,
+  }: {
+    children: ReactNode;
+    to: string;
+    search?: object;
+    params?: { sessionId: string };
+    className?: string;
+  }) => (
+    <a
+      href={to}
+      className={className}
+      data-search={search ? JSON.stringify(search) : undefined}
+      data-testid={params ? `session-${params.sessionId}` : undefined}
+    >
       {children}
     </a>
   ),
@@ -195,21 +212,29 @@ describe('history statistics', () => {
       unassigned_unknown_duration_ms: 3000,
     }));
     setup();
-    let table = await screen.findByRole('table', { name: '기간별 통계' });
-    let rows = within(table).getAllByRole('row');
-    expect(rows).toHaveLength(3);
-    expect(rows[1]).toHaveTextContent('웹캠');
-    expect(rows[1]).toHaveTextContent('policy-demo');
-    expect(rows[1]).toHaveTextContent('테스트');
-    expect(within(rows[1]).getAllByText('50.0%')).toHaveLength(2);
-    expect(within(rows[1]).getByText('1/1회')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('0분 4초')).toBeInTheDocument();
-    expect(rows[2]).toHaveTextContent('AirPods');
-    expect(rows[2]).toHaveTextContent('policy-real');
-    expect(rows[2]).toHaveTextContent('실제');
-    // 비율 2칸 + 알림이 없어 교정 지표 2칸도 비워 둠
-    expect(within(rows[2]).getAllByText('—')).toHaveLength(4);
-    expect(screen.getByText(/미분류.*0분 3초/)).toBeInTheDocument();
+    await screen.findByText(/미분류.*0분 3초/);
+    const rows = () => [...document.querySelectorAll('.mode-row')] as HTMLElement[];
+    // 방식마다 한 줄, 이름만
+    expect(rows().map((row) => row.textContent)).toEqual(['웹캠', 'AirPods']);
+
+    // 유효 시간이 없는 방식: 비율·교정 지표를 지어내지 않음
+    fireEvent.click(rows()[1]!);
+    let detail = document.querySelector('.mode-detail') as HTMLElement;
+    expect(within(detail).getByText('실제 기록')).toBeInTheDocument();
+    expect(within(detail).getByText('유효 측정 시간이 없어요.')).toBeInTheDocument();
+    expect(within(detail).getAllByText('—')).toHaveLength(2);
+
+    fireEvent.click(rows()[0]!);
+    detail = document.querySelector('.mode-detail') as HTMLElement;
+    expect(within(detail).getByText('테스트 기록')).toBeInTheDocument();
+    // PC 화면은 도넛: 가운데 정상 비율 + 범례의 정상·높음(각각 50%)
+    expect(within(detail).getAllByText('50.0%')).toHaveLength(3);
+    expect(within(detail).getByText('1/1회')).toBeInTheDocument();
+    expect(within(detail).getByText('0분 4초')).toBeInTheDocument();
+    // 날짜별 기록은 아코디언 밖 표에: 유효 시간이 있는 웹캠만 한 줄
+    const table = document.querySelector('.stats-table') as HTMLElement;
+    expect(table.querySelectorAll('.mode-period')).toHaveLength(1);
+    expect(table.querySelector('tbody tr')).toHaveTextContent('50%');
 
     choose('단위', '시간별');
     await waitFor(() =>
@@ -217,9 +242,10 @@ describe('history statistics', () => {
         expect.objectContaining({ group_by: 'hour' }),
       ),
     );
-    table = await screen.findByRole('table', { name: '기간별 통계' });
-    rows = within(table).getAllByRole('row');
-    expect(rows[1]).toHaveTextContent('13:00');
+    // 새로 불러오면 목록이 접힌 상태로 다시 그려짐
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(rows()[0]!);
+    expect(document.querySelector('.mode-period')).toHaveTextContent('13시');
     choose('방식', '웹캠');
     await waitFor(() =>
       expect(mocks.api.statistics).toHaveBeenLastCalledWith(

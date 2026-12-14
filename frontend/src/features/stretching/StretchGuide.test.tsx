@@ -89,21 +89,23 @@ describe('stretching guide', () => {
     expect(order.querySelectorAll('li')).toHaveLength(routine.steps.length);
     expect(screen.getByRole('heading', { name: /목 반원 돌리기/ })).toBeInTheDocument();
 
-    const bars = () =>
-      [...order.querySelectorAll<HTMLElement>('.stretch-stepper-bar > span')].map(
-        (bar) => bar.style.width,
-      );
-    expect(bars()).toEqual(['0%', '0%', '0%', '0%']);
+    // One track for the whole routine, an equal section per stretch, filled by the time spent.
+    const sections = routine.steps.length;
+    const fill = () =>
+      parseFloat(document.querySelector<HTMLElement>('.stretch-track-fill')!.style.width);
+    expect(fill()).toBe(0);
 
     fireEvent.click(screen.getByRole('button', { name: '시작' }));
     advance(5000); // half of the 10 s half circle
-    expect(bars()).toEqual(['50%', '0%', '0%', '0%']);
+    expect(fill()).toBeCloseTo((0.5 / sections) * 100, 5); // half of the first section
     advance(5500); // half circle: 10 s × 1, then the change pause
     expect(screen.getByRole('timer')).toHaveTextContent('다음 동작 준비다음 · 턱 당기기');
     expect(screen.getByRole('heading', { name: /턱 당기기/ })).toBeInTheDocument();
     advance(5000);
     expect(screen.getByRole('timer')).toHaveTextContent('유지 중 · 1/3회');
-    expect(bars()[0]).toBe('100%');
+    // Past the first stretch, inside the second.
+    expect(fill()).toBeGreaterThan((1 / sections) * 100);
+    expect(fill()).toBeLessThan((2 / sections) * 100);
 
     fireEvent.click(screen.getByRole('button', { name: '그만하기' }));
     expect(onClose).toHaveBeenCalledWith([

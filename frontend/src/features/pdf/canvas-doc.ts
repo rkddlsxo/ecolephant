@@ -14,9 +14,9 @@ export const color = {
   line: '#d2d4d6',
   soft: '#f4f5f5',
   tint: '#e4effe',
-  normal: '#22c55e',
-  caution: '#f59e0b',
-  high: '#ef4444',
+  normal: '#3dbb8a',
+  caution: '#f4b740',
+  high: '#f07878',
   unknown: '#c4c8cd',
 };
 

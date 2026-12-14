@@ -1,15 +1,20 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { alertMessage, policy, recommendStretch, type Mode } from '@ecolephant/ai';
+import { alertMessage, recommendStretch, type Mode } from '@ecolephant/ai';
 import {
-  CameraOff,
+  BellRing,
   Crosshair,
   Dumbbell,
   Gauge,
   HardDriveUpload,
   History,
+  PictureInPicture2,
+  ShieldCheck,
   Timer,
+  Turtle,
 } from 'lucide-react';
+import { Buddy } from '../components/Buddy';
+import { useMeasurementMood } from '../components/Mascot';
 import { Select } from '../components/Select';
 import {
   Button,
@@ -20,7 +25,7 @@ import {
   Notice,
   Toggle,
 } from '../components/ui';
-import { stopBackgroundCamera, useBackgroundCamera } from '../features/camera/background-camera';
+import { useBackgroundCamera } from '../features/camera/background-camera';
 import { airpodsHelperEnabled, useAirPods } from '../features/measurement/airpods/airpods-link';
 import { useCameraPipeline } from '../features/measurement/camera-pipeline';
 import { measurement } from '../features/measurement/controller';
@@ -33,15 +38,13 @@ import { useStretchHistory } from '../features/stretching/timer';
 import { planFromRecommendation } from '../features/stretching/plan';
 import { useStretchSession } from '../features/stretching/useStretchSession';
 import { levelLabel, postureLabel } from '../features/measurement/labels';
+import { routineEveryLabel } from '../features/measurement/demo-timing';
 import {
   closeMiniWindow,
   miniWindowSupported,
   openMiniWindow,
   useMiniWindow,
 } from '../features/measurement/MiniWindow';
-
-const changeThresholds = policy.camera_change_thresholds;
-const signed = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(3)}`;
 
 /** Measurement modes, offered only with the AirPods helper dev flag (DEC-003 testing). */
 const modeOptions = (['webcam', 'combined', 'airpods'] as const).map((value) => ({
@@ -54,6 +57,15 @@ export function MeasurePage() {
   const muted = usePreferences((value) => value.muted);
   const setMuted = usePreferences((value) => value.setMuted);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const mood = useMeasurementMood();
+  // 알림 뒤 자세가 돌아오면 잠깐(4초) 칭찬하고 코끼리가 물을 뿜는다.
+  const [praise, setPraise] = useState(0);
+  useEffect(() => {
+    if (!state.cheer) return;
+    setPraise(state.cheer);
+    const id = setTimeout(() => setPraise(0), 4000);
+    return () => clearTimeout(id);
+  }, [state.cheer]);
   const [notifyPermission, setNotifyPermission] = useState(() => systemAlert.permission());
   /** Browser notification permission is asked only from a click (start, or turning alerts on). */
   const askNotifyPermission = () => {
@@ -132,15 +144,122 @@ export function MeasurePage() {
           </div>
         )}
       </div>
-      <Notice>
-        {camera
-          ? '영상과 관절점은 이 기기에서만 분석하고, 서버에는 판정 결과와 변화량 숫자만 보내요.'
-          : '가상 입력으로 하는 테스트입니다.'}
-        {policyCheck.status === 'ok' &&
+      {(() => {
+        // 카메라 안내와 개인정보·판정 기준 안내를 코끼리 한 마디로 모음
+        const draft =
+          policyCheck.status === 'ok' &&
           (!policyCheck.server.release_approved ||
-            policyCheck.server.camera_mapping_status !== 'validated') &&
-          ' 판정 기준은 검증 전 초안이에요.'}
-      </Notice>
+            policyCheck.server.camera_mapping_status !== 'validated');
+        const hint =
+          camera && !cameraOn && (running ? pipeline.status !== 'running' : !cameraReady)
+            ? running
+              ? {
+                  title: '카메라가 꺼져 있어 지금은 판단 불가로 기록돼요.',
+                  body: '표준 자세 등록에서 카메라를 다시 켜 주세요.',
+                }
+              : pipeline.status === 'running' || pipeline.status === 'loading'
+                ? {
+                    title: '아직 표준 자세가 없어요.',
+                    body: '표준 자세 등록에서 표준 자세를 등록한 뒤 이 화면으로 돌아와 주세요.',
+                  }
+                : {
+                    title: '카메라가 꺼져 있어요.',
+                    body: '표준 자세 등록에서 카메라를 켜고 표준 자세를 등록한 뒤 이 화면으로 돌아와 주세요.',
+                  }
+            : null;
+        // 자세 알림과 스트레칭 루틴 차례도 따로 상자를 띄우지 않고 코끼리가 말해 줌
+        const alertTalk =
+          !hint && state.alert && !stretch
+            ? (() => {
+                const type = state.latest?.posture_type ?? null;
+                return {
+                  message: alertMessage(
+                    state.alert.stage,
+                    type,
+                    state.latest?.active_mode ?? 'webcam',
+                  ),
+                  recommendation: recommendStretch(type, { attempts: stretchAttempts }),
+                };
+              })()
+            : null;
+        const praiseTalk = !hint && !alertTalk && !stretch && praise > 0;
+        const routineTalk =
+          !hint &&
+          !alertTalk &&
+          !praiseTalk &&
+          !stretch &&
+          state.routineDue &&
+          ['active', 'paused', 'recalibrating'].includes(state.phase);
+        return (
+          <Buddy mood={praiseTalk ? 'happy' : mood} spray={praise}>
+            {alertTalk ? (
+              <div className="buddy-row" role="status">
+                <div className="buddy-text">
+                  <p>{alertTalk.message.title}</p>
+                  <p className="buddy-sub">{alertTalk.message.body}</p>
+                </div>
+                {alertTalk.recommendation && (
+                  <button
+                    type="button"
+                    className="button button-primary buddy-action"
+                    onClick={() =>
+                      stretchGuide.open(planFromRecommendation(alertTalk.recommendation!))
+                    }
+                  >
+                    <Dumbbell size={16} aria-hidden="true" />
+                    {alertTalk.recommendation.stretch.name} 해 보기
+                  </button>
+                )}
+              </div>
+            ) : praiseTalk ? (
+              <div className="buddy-row buddy-praise" role="status">
+                <div className="buddy-text">
+                  <p>좋아요! 자세가 돌아왔어요.</p>
+                  <p className="buddy-sub">지금처럼 편하게 이어 가요.</p>
+                </div>
+              </div>
+            ) : routineTalk ? (
+              <div className="buddy-row" role="status">
+                <div className="buddy-text">
+                  <p>{routineEveryLabel} 동안 측정했어요.</p>
+                  <p className="buddy-sub">1분 남짓 스트레칭으로 목과 어깨를 풀어 볼까요?</p>
+                </div>
+                <Link to="/stretching" className="button button-primary buddy-action">
+                  <Dumbbell size={16} aria-hidden="true" />
+                  스트레칭 하기
+                </Link>
+              </div>
+            ) : hint ? (
+              <div className="buddy-row">
+                <div className="buddy-text">
+                  <p>{hint.title}</p>
+                  <p className="buddy-sub">{hint.body}</p>
+                </div>
+                <Link to="/calibration" className="button button-primary buddy-action">
+                  <Crosshair size={16} aria-hidden="true" />
+                  표준 자세 등록으로
+                </Link>
+              </div>
+            ) : camera ? (
+              <>
+                <p>영상과 관절점은 이 기기에서만 분석해요.</p>
+                <p className="buddy-sub">서버에는 판정 결과와 변화량 숫자만 보내요.</p>
+              </>
+            ) : (
+              <p>가상 입력으로 하는 테스트입니다.</p>
+            )}
+            {(hint || draft) && (
+              <p className="buddy-foot">
+                <ShieldCheck size={14} aria-hidden="true" />
+                {hint &&
+                  camera &&
+                  '영상과 관절점은 이 기기에서만 분석하고, 서버에는 판정 결과와 변화량 숫자만 보내요.'}
+                {draft && ' 판정 기준은 검증 전 초안이에요.'}
+              </p>
+            )}
+          </Buddy>
+        );
+      })()}
       {state.error && <Notice kind="error">{state.error}</Notice>}
       {!running && policyCheck.status === 'error' && (
         <ErrorState error={policyCheck.message} retry={policyCheck.retry} />
@@ -148,51 +267,6 @@ export function MeasurePage() {
       {!running && policyCheck.status === 'blocked' && (
         <Notice kind="error">{policyCheck.message}</Notice>
       )}
-      {state.alert &&
-        !stretch &&
-        (() => {
-          const type = state.latest?.posture_type ?? null;
-          const message = alertMessage(
-            state.alert.stage,
-            type,
-            state.latest?.active_mode ?? 'webcam',
-          );
-          const recommendation = recommendStretch(type, { attempts: stretchAttempts });
-          return (
-            <Notice>
-              <span className="measure-calibration-note">
-                <span>
-                  <strong>{message.title}</strong> · {message.body}
-                </span>
-                {recommendation && (
-                  <button
-                    type="button"
-                    className="measure-calibration-link"
-                    onClick={() => stretchGuide.open(planFromRecommendation(recommendation))}
-                  >
-                    스트레칭할 시간이에요 · {recommendation.stretch.name}
-                  </button>
-                )}
-              </span>
-            </Notice>
-          );
-        })()}
-      {state.routineDue &&
-        !stretch &&
-        ['active', 'paused', 'recalibrating'].includes(state.phase) && (
-          <Notice>
-            <span className="measure-calibration-note">
-              <span>
-                <strong>1시간 동안 측정했어요</strong> · 1분 남짓 스트레칭으로 목과 어깨를 풀어
-                볼까요?
-              </span>
-              <Link to="/stretching" className="measure-calibration-link">
-                <Dumbbell size={16} aria-hidden="true" />
-                스트레칭 탭에서 하기
-              </Link>
-            </span>
-          </Notice>
-        )}
       {stretch && (
         <StretchGuide plan={stretch} onStart={stretchGuide.start} onClose={stretchGuide.close} />
       )}
@@ -200,42 +274,6 @@ export function MeasurePage() {
         <Notice>
           표준 자세를 다시 등록하고 있어요. 편한 자세로 3초 동안 가만히 있어 주세요.
           {camera && ` (${Math.round(pipeline.progress * 100)}%)`}
-        </Notice>
-      )}
-      {/* 카메라 상태는 이 한 자리에서: 켜져 있으면 끄기, 꺼져 있거나 기준이 없으면 보정 안내 */}
-      {camera && cameraOn && (
-        <div className="notice background-camera-notice" role="status">
-          <span className="measure-calibration-note">
-            <span className="measure-camera-on">
-              <span className="background-camera-dot" aria-hidden="true" />
-              {running
-                ? '측정 중 · 카메라 켜짐. 다른 메뉴로 옮겨도 이 브라우저 안에서 자세 분석이 계속돼요.'
-                : '카메라 켜짐 · 표준 자세 등록됨. 시작을 누르면 이 카메라로 바로 측정해요.'}
-            </span>
-            <button
-              type="button"
-              className="button button-secondary measure-record-link background-camera-off"
-              onClick={stopBackgroundCamera}
-            >
-              <CameraOff size={16} aria-hidden="true" />
-              카메라 끄기
-            </button>
-          </span>
-        </div>
-      )}
-      {camera && !cameraOn && (running ? pipeline.status !== 'running' : !cameraReady) && (
-        <Notice>
-          <span className="measure-calibration-note">
-            {running
-              ? '카메라가 꺼져 있어 지금은 판단 불가로 기록돼요. 표준 자세 등록에서 카메라를 다시 켜 주세요.'
-              : pipeline.status === 'running' || pipeline.status === 'loading'
-                ? '아직 표준 자세가 없어요. 표준 자세 등록에서 표준 자세를 등록한 뒤 이 화면으로 돌아와 주세요.'
-                : '카메라가 꺼져 있어요. 표준 자세 등록에서 카메라를 켜고 표준 자세를 등록한 뒤 이 화면으로 돌아와 주세요.'}
-            <Link to="/calibration" className="measure-calibration-link">
-              <Crosshair size={16} aria-hidden="true" />
-              표준 자세 등록으로
-            </Link>
-          </span>
         </Notice>
       )}
       <section className="panel service-panel measure-panel">
@@ -276,23 +314,6 @@ export function MeasurePage() {
             <strong className="measure-number">{state.pending}개</strong>
           </div>
         </div>
-        {camera && changeThresholds && (
-          <p className="measure-change-readout" data-testid="change-readout">
-            표준 자세 대비 변화 · 앞쏠림{' '}
-            {state.latest?.camera_forward_change != null
-              ? signed(state.latest.camera_forward_change)
-              : '—'}{' '}
-            (주의 {signed(changeThresholds.forward.caution)}) · 귀 높이{' '}
-            {state.latest?.camera_drop_change != null
-              ? signed(state.latest.camera_drop_change)
-              : '—'}{' '}
-            (주의 {signed(changeThresholds.drop.caution)}) · 코 높이{' '}
-            {state.latest?.camera_nose_drop_change != null
-              ? signed(state.latest.camera_nose_drop_change)
-              : '—'}{' '}
-            (주의 {signed(changeThresholds.nose_drop.caution)})
-          </p>
-        )}
         <div className="button-row service-actions">
           {!running && (
             <Button
@@ -307,11 +328,7 @@ export function MeasurePage() {
                 void measurement.start(mode).catch(() => undefined);
               }}
             >
-              {policyCheck.status === 'loading'
-                ? '정책 확인 중'
-                : camera && !cameraReady
-                  ? '표준 자세를 먼저 등록해 주세요'
-                  : '시작'}
+              {policyCheck.status === 'loading' ? '정책 확인 중' : '시작'}
             </Button>
           )}
           {['active', 'paused'].includes(state.phase) && (
@@ -376,6 +393,8 @@ export function MeasurePage() {
         <div className="measure-toggles">
           <Toggle
             label="알림"
+            icon={<BellRing size={22} />}
+            tone="peanut"
             description={
               !muted && notifyPermission === 'denied'
                 ? '브라우저 알림이 막혀 있어 이 화면에서만 알려 드려요'
@@ -389,6 +408,8 @@ export function MeasurePage() {
           />
           <Toggle
             label="미니 카메라"
+            icon={<PictureInPicture2 size={22} />}
+            tone="sky"
             description={
               !miniWindowSupported()
                 ? 'Chrome·Edge에서만 쓸 수 있어요'
@@ -402,7 +423,9 @@ export function MeasurePage() {
           />
           <Toggle
             label="거북이 필터"
-            description="오래 나쁜 자세면 내 모습에 거북이가 올라와요"
+            icon={<Turtle size={22} />}
+            tone="mint"
+            description="나쁜 자세면 거북이가 올라와요"
             checked={turtleFilter}
             onChange={setTurtleFilter}
           />

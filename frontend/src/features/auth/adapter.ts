@@ -1,32 +1,18 @@
 import type { AuthConfig } from './config';
+import { DEMO_ACCOUNTS } from './demo-accounts';
 
-export type AuthStep = 'done' | 'new_password' | 'code' | 'reset_password' | 'unsupported';
+export type AuthKind = 'preview' | 'guest' | 'demo';
 
 export interface AuthAdapter {
-  kind: 'preview' | 'local' | 'guest' | 'cognito';
+  kind: AuthKind;
   restore(): Promise<boolean>;
-  signIn(username: string, password: string): Promise<AuthStep>;
-  confirm(response: string): Promise<AuthStep>;
+  /** 아이디·비밀번호가 맞지 않으면 throw */
+  signIn(username: string, password: string): Promise<void>;
   getToken(): Promise<string | null>;
   getOwnerId(): Promise<string | null>;
-  requestReset(username: string): Promise<'code' | 'done'>;
-  confirmReset(username: string, code: string, password: string): Promise<void>;
+  /** 헤더 프로필에 보일 이름(로그인 아이디). 없으면 화면이 대신 부름. */
+  getDisplayName?(): Promise<string | null>;
   signOut(): Promise<void>;
-}
-
-function authStep(step: string): AuthStep {
-  if (step === 'DONE') return 'done';
-  if (step === 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED') return 'new_password';
-  if (step === 'RESET_PASSWORD') return 'reset_password';
-  if (
-    [
-      'CONFIRM_SIGN_IN_WITH_TOTP_CODE',
-      'CONFIRM_SIGN_IN_WITH_SMS_CODE',
-      'CONFIRM_SIGN_IN_WITH_EMAIL_CODE',
-    ].includes(step)
-  )
-    return 'code';
-  return 'unsupported';
 }
 
 export const GUEST_TOKEN_KEY = 'ecolephant.guest-token';
@@ -63,85 +49,98 @@ function browserStorage() {
   }
 }
 
+export const DEMO_USER_KEY = 'ecolephant.demo-user';
+
+/** Same account id → same guest token, so the backend keeps each demo account's records apart. */
+export async function demoToken(id: string) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode('ecolephant-demo:' + id),
+  );
+  const base64 = btoa(String.fromCharCode(...new Uint8Array(digest)));
+  return 'guest-' + base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * 로그인 페이지의 계정. `localToken`이 있으면(로컬 실행) 어느 계정으로 들어와도 서버엔 그
+ * 토큰으로 붙고, 없으면(배포 dev 서버) 계정마다 다른 게스트 토큰으로 기록이 나뉜다.
+ */
+export function createDemoAdapter(
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null,
+  accounts: ReadonlyArray<{ id: string; password: string }> = DEMO_ACCOUNTS,
+  localToken: string | null = null,
+): AuthAdapter {
+  let user: string | null = null;
+  let token: string | null = null;
+  const known = (id: string | null) => accounts.some((account) => account.id === id);
+  const remember = (id: string | null) => {
+    try {
+      if (id) storage?.setItem(DEMO_USER_KEY, id);
+      else storage?.removeItem(DEMO_USER_KEY);
+    } catch {
+      // Storage blocked: the login lasts for this tab only.
+    }
+  };
+  const tokenFor = async (id: string) => localToken ?? (await demoToken(id));
+  return {
+    kind: 'demo',
+    restore: async () => {
+      let saved: string | null = null;
+      try {
+        saved = storage?.getItem(DEMO_USER_KEY) ?? null;
+      } catch {
+        saved = null;
+      }
+      if (!saved || !known(saved)) return false;
+      user = saved;
+      token = await tokenFor(saved);
+      return true;
+    },
+    signIn: async (username, password) => {
+      const account = accounts.find(
+        (item) => item.id === username.trim() && item.password === password,
+      );
+      if (!account) throw new Error('Unknown demo account');
+      user = account.id;
+      token = await tokenFor(account.id);
+      remember(account.id);
+    },
+    getToken: async () => token,
+    getOwnerId: async () => (user ? 'demo:' + user : null),
+    getDisplayName: async () => user,
+    signOut: async () => {
+      user = null;
+      token = null;
+      remember(null);
+    },
+  };
+}
+
 export async function createAuthAdapter(config: AuthConfig): Promise<AuthAdapter | null> {
   if (config.kind === 'unavailable') return null;
+  if (config.kind === 'demo')
+    return createDemoAdapter(browserStorage(), DEMO_ACCOUNTS, config.localToken);
   if (config.kind === 'guest') {
     const token = guestToken(browserStorage());
     return {
       kind: 'guest',
       restore: async () => true,
-      signIn: async () => 'unsupported',
-      confirm: async () => 'unsupported',
+      signIn: async () => {
+        throw new Error('Guest mode has no login');
+      },
       getToken: async () => token,
       getOwnerId: async () => 'guest',
-      requestReset: async () => {
-        throw new Error('Guest mode has no password');
-      },
-      confirmReset: async () => {
-        throw new Error('Guest mode has no password');
-      },
       signOut: async () => undefined,
     };
   }
-  if (config.kind === 'local' || config.kind === 'preview') {
-    return {
-      kind: config.kind,
-      restore: async () => true,
-      signIn: async () => 'unsupported',
-      confirm: async () => 'unsupported',
-      getToken: async () => (config.kind === 'local' ? config.token : null),
-      getOwnerId: async () => config.kind,
-      requestReset: async () => {
-        throw new Error('Local authentication has no password');
-      },
-      confirmReset: async () => {
-        throw new Error('Local authentication has no password');
-      },
-      signOut: async () => undefined,
-    };
-  }
-
-  const [base, auth, cognito, storage] = await Promise.all([
-    import('aws-amplify'),
-    import('aws-amplify/auth'),
-    import('aws-amplify/auth/cognito'),
-    import('aws-amplify/utils'),
-  ]);
-  cognito.cognitoUserPoolsTokenProvider.setKeyValueStorage(storage.sharedInMemoryStorage);
-  base.Amplify.configure({
-    Auth: { Cognito: { userPoolId: config.userPoolId, userPoolClientId: config.clientId } },
-  });
-
   return {
-    kind: 'cognito',
-    restore: async () => Boolean((await auth.fetchAuthSession()).tokens?.accessToken),
-    signIn: async (username, password) => {
-      const result = await auth.signIn({
-        username,
-        password,
-        options: { authFlowType: 'USER_SRP_AUTH' },
-      });
-      return authStep(result.nextStep.signInStep);
+    kind: 'preview',
+    restore: async () => true,
+    signIn: async () => {
+      throw new Error('Preview has no login');
     },
-    confirm: async (response) =>
-      authStep((await auth.confirmSignIn({ challengeResponse: response })).nextStep.signInStep),
-    getToken: async () => (await auth.fetchAuthSession()).tokens?.accessToken?.toString() ?? null,
-    getOwnerId: async () => (await auth.fetchAuthSession()).userSub ?? null,
-    requestReset: async (username) => {
-      const result = await auth.resetPassword({ username });
-      return result.nextStep.resetPasswordStep === 'CONFIRM_RESET_PASSWORD_WITH_CODE'
-        ? 'code'
-        : 'done';
-    },
-    confirmReset: async (username, code, password) => {
-      await auth.confirmResetPassword({ username, confirmationCode: code, newPassword: password });
-    },
-    signOut: async () => {
-      try {
-        await auth.signOut();
-      } finally {
-        await storage.sharedInMemoryStorage.clear();
-      }
-    },
+    getToken: async () => null,
+    getOwnerId: async () => 'preview',
+    signOut: async () => undefined,
   };
 }

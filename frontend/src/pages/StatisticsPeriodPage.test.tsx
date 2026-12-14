@@ -9,7 +9,11 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children }: { children: ReactNode }) => <a href="#">{children}</a>,
+  Link: ({ children, className }: { children: ReactNode; className?: string }) => (
+    <a href="#" className={className}>
+      {children}
+    </a>
+  ),
   useSearch: () => mocks.search,
   useNavigate: () => mocks.navigate,
   useRouter: () => ({ history: { back: vi.fn() } }),
@@ -88,14 +92,15 @@ it('shows the summary, hourly breakdown and sessions of the selected day', async
     timezone: 'Asia/Seoul',
     include_active: 'true',
   });
-  // 요약: 상세 페이지와 같은 타일 구성
-  const tiles = (await screen.findByText('유효 측정 시간')).closest('.stats-tiles') as HTMLElement;
-  expect(within(tiles).getByText('2분 0초')).toBeInTheDocument();
-  expect(within(tiles).getByText('50.0%')).toBeInTheDocument();
-  // 시간대별 표만 있고 '전체' 표는 요약과 겹쳐서 숨김
-  const hourly = screen.getByRole('table', { name: '기간별 통계' });
-  expect(within(hourly).getAllByRole('row')).toHaveLength(2);
-  expect(screen.queryByRole('table', { name: '전체 통계' })).not.toBeInTheDocument();
+  // 요약: 통계·추이 펼친 칸과 같은 도넛 + 수치 칸 (정상 비율은 도넛 가운데)
+  const stats = (await screen.findAllByText('유효 측정 시간'))[0]!.closest(
+    '.period-stats',
+  ) as HTMLElement;
+  expect(within(stats).getByText('2분 0초')).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: /정상 50\.0%/ })).toBeInTheDocument();
+  // 시간대별 통계 표: 기록이 있는 시간대 한 줄
+  expect(screen.getByRole('heading', { name: '시간대별 통계' })).toBeInTheDocument();
+  expect(document.querySelectorAll('.mode-period')).toHaveLength(1);
   // 이 기간에 시작한 세션
   expect(await screen.findByText(/웹캠 · 2분 0초/)).toBeInTheDocument();
 });

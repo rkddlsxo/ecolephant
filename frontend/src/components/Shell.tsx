@@ -9,14 +9,17 @@ import {
   Crosshair,
   Dumbbell,
   History,
-  PersonStanding,
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useMeasurement } from '../state/measurement';
+import { useAppLayout } from '../features/app/useAppLayout';
 import { useAuth } from '../features/auth/AuthContext';
 import { stopBackgroundCamera, useBackgroundCamera } from '../features/camera/background-camera';
+import { AppShell } from './AppShell';
+import { ProfileMenu } from './ProfileMenu';
+import { HeaderMascot } from './Mascot';
 import { Button } from './ui';
 
 export function Shell() {
@@ -33,6 +36,9 @@ export function Shell() {
   });
   const running = ['starting', 'active', 'paused', 'recalibrating', 'ending'].includes(phase);
   const backgroundCamera = useBackgroundCamera((state) => state.on);
+  const appLayout = useAppLayout();
+  // 휴대폰 앱 화면. 이 브라우저에서 카메라 측정이 돌고 있으면(창을 좁힌 컴퓨터) 측정 화면을 지키려고 그대로 둔다.
+  if (appLayout && !running && !backgroundCamera) return <AppShell />;
 
   const navigation = [
     {
@@ -65,35 +71,22 @@ export function Shell() {
       <header className="service-header">
         <Link to="/" className="service-brand">
           <span className="service-brand-mark" aria-hidden="true">
-            <PersonStanding size={20} strokeWidth={2.4} />
+            <HeaderMascot size={38} />
           </span>
           <span className="service-brand-text">
-            <span className="service-brand-name">ECOLEPHANT</span>
-            <span className="service-brand-tagline">에코끼리 · 편안한 자세의 시작</span>
+            <span className="service-brand-name">
+              모끼리 <span className="brand-latin">MOKKIRI</span>
+            </span>
           </span>
         </Link>
-        {auth.kind !== 'preview' && (
-          <span
-            className={`service-connection ${health.isPending ? 'pending' : health.isSuccess ? 'ok' : 'error'}`}
-            role="status"
-          >
+        {/* 연결이 잘 될 땐 아무것도 띄우지 않고, 끊겼을 때만 알림 */}
+        {auth.kind !== 'preview' && health.isError && (
+          <span className="service-connection error" role="status">
             <span className="service-connection-dot" aria-hidden="true" />
-            {health.isPending
-              ? '서버 확인 중'
-              : health.isSuccess
-                ? '서버 연결됨'
-                : '서버 연결 안 됨'}
+            서버 연결 안 됨
           </span>
         )}
-        {auth.kind === 'cognito' && (
-          <Button
-            variant="ghost"
-            disabled={running || mutations > 0}
-            onClick={() => void auth.signOut()}
-          >
-            로그아웃
-          </Button>
-        )}
+        <ProfileMenu signOutDisabled={running || mutations > 0} />
       </header>
       <div className="service-body">
         <aside className="service-sidebar">
@@ -144,16 +137,16 @@ export function Shell() {
           </div>
         </aside>
         <main id="main-content" className="service-main">
-          {/* 측정 화면은 자체 안내 자리에 카메라 상태와 끄기 버튼을 보여 준다 */}
-          {backgroundCamera && pathname !== '/measure' && (
+          {/* 측정 화면은 자체 안내 자리에 카메라 상태와 끄기 버튼을 보여 준다.
+              측정 중에는 사이드바 '측정 중' 표시로 충분해서 띠를 띄우지 않는다 */}
+          {backgroundCamera && !running && pathname !== '/measure' && (
             <div className="background-camera-bar" role="status">
               <span className="background-camera-dot" aria-hidden="true" />
               <span className="background-camera-text">
-                {running ? '측정 중 · 카메라 켜짐' : '카메라 켜짐 · 표준 자세 등록됨'}
+                카메라 켜짐 · 표준 자세 등록됨
                 <small>
-                  {running
-                    ? '다른 메뉴에 있어도 이 브라우저 안에서 자세 분석이 계속돼요. 영상은 밖으로 보내지 않아요.'
-                    : '측정 화면에서 시작을 누르면 이 카메라로 바로 측정해요. 영상은 밖으로 보내지 않아요.'}
+                  측정 화면에서 시작을 누르면 이 카메라로 바로 측정해요. 영상은 밖으로 보내지
+                  않아요.
                 </small>
               </span>
               <span className="button-row">

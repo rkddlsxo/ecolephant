@@ -1,12 +1,19 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link, useRouter, useSearch } from '@tanstack/react-router';
-import { BarChart3, ChevronLeft, Clock, Inbox, ListChecks } from 'lucide-react';
+import { ChevronLeft, ListChecks } from 'lucide-react';
 import { api, errorMessage } from '../api/client';
-import { Button, ErrorState, formatDuration, Loading } from '../components/ui';
-import { SessionSummary } from '../features/history/SessionSummary';
+import {
+  Button,
+  EmptyMascot,
+  ErrorState,
+  formatDuration,
+  Loading,
+  modeLabel,
+} from '../components/ui';
 import { SessionRows } from '../features/history/SessionRows';
-import { StatisticsTables } from '../features/history/StatisticsTables';
-import { groupName, showsPolicy } from '../features/statistics/model';
+import { currentOnly, ModeRecordsTable } from '../features/statistics/ModeBreakdown';
+import { groupKey } from '../features/statistics/model';
+import { ModeSummary } from '../features/statistics/ModeSummary';
 import {
   periodKind,
   periodSubtitle,
@@ -20,9 +27,13 @@ export function StatisticsPeriodPage() {
   const router = useRouter();
   if (!search.from || !search.to) {
     return (
-      <div className="empty-state">
+      <div className="empty-state lost-state">
+        <EmptyMascot size={88} />
         <h1>기간을 찾을 수 없어요.</h1>
-        <Link to="/statistics">통계·추이로 돌아가기</Link>
+        <p>통계 표에서 보고 싶은 날을 다시 골라 주세요.</p>
+        <Link className="button button-primary" to="/statistics">
+          통계·추이로 돌아가기
+        </Link>
       </div>
     );
   }
@@ -51,8 +62,7 @@ function PeriodDetail({ period, onBack }: { period: PeriodSearch; onBack: () => 
       api.sessions({ ...filter, limit: 20, cursor: pageParam, order: 'desc' }),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
-  const groups = stats.data?.groups ?? [];
-  const policy = showsPolicy(groups);
+  const { current } = currentOnly(stats.data?.groups ?? []);
   const unassigned = period.mode ? 0 : (stats.data?.unassigned_unknown_duration_ms ?? 0);
   const items = sessions.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -73,39 +83,46 @@ function PeriodDetail({ period, onBack }: { period: PeriodSearch; onBack: () => 
         </div>
       </div>
 
-      <section className="panel service-panel">
-        <h2 className="history-section-title">
-          <BarChart3 size={18} aria-hidden="true" />
-          요약
-        </h2>
-        {stats.isLoading ? (
+      {stats.isLoading ? (
+        <section className="panel">
           <Loading />
-        ) : stats.isError ? (
-          <ErrorState error={errorMessage(stats.error)} retry={() => void stats.refetch()} />
-        ) : groups.length ? (
-          <div className="session-summaries">
-            {groups.map((group) => (
-              <SessionSummary
-                key={`${group.data_source}:${group.active_mode}:${group.policy_id}`}
-                mode={group.active_mode}
-                metrics={group.summary}
-                title={policy ? `${groupName(group)} · 기준 ${group.policy_id}` : groupName(group)}
-              />
-            ))}
+        </section>
+      ) : stats.isError ? (
+        <ErrorState error={errorMessage(stats.error)} retry={() => void stats.refetch()} />
+      ) : current.length ? (
+        current.map((group) => (
+          <ModeSummary
+            key={groupKey(group)}
+            mode={group.active_mode}
+            metrics={group.summary}
+            title={current.length === 1 ? '요약' : modeLabel[group.active_mode]}
+            sub={`${current.length === 1 ? `${modeLabel[group.active_mode]} · ` : ''}${
+              group.data_source === 'real' ? '실제 기록' : '테스트 기록'
+            }`}
+          />
+        ))
+      ) : (
+        <section className="panel">
+          <div className="history-empty">
+            <EmptyMascot />
+            <p>이 기간에는 지금 판정 기준으로 잰 기록이 없어요.</p>
           </div>
-        ) : (
-          <p className="service-note">이 기간에는 통계가 없어요.</p>
-        )}
-        {unassigned > 0 && <p className="service-note">미분류 시간 {formatDuration(unassigned)}</p>}
-      </section>
+        </section>
+      )}
+      {!stats.isLoading && !stats.isError && unassigned > 0 && (
+        <div className="period-notes">
+          {unassigned > 0 && (
+            <p className="service-note">
+              측정 방식을 알 수 없는 시간 {formatDuration(unassigned)}은 빠져 있어요.
+            </p>
+          )}
+        </div>
+      )}
 
-      {kind !== 'hour' && groups.length > 0 && (
-        <section className="panel service-panel">
-          <h2 className="history-section-title">
-            <Clock size={18} aria-hidden="true" />
-            {unit === 'day' ? '일별' : '시간대별'}
-          </h2>
-          <StatisticsTables groups={groups} unit={unit} unassigned={0} showTotal={false} />
+      {kind !== 'hour' && current.length > 0 && (
+        <section className="panel stats-chart-panel">
+          <h2 className="history-section-title">{unit === 'day' ? '날짜별' : '시간대별'} 통계</h2>
+          <ModeRecordsTable groups={current} unit={unit} />
         </section>
       )}
 
@@ -121,7 +138,7 @@ function PeriodDetail({ period, onBack }: { period: PeriodSearch; onBack: () => 
           <SessionRows items={items} />
         ) : (
           <div className="history-empty">
-            <Inbox size={28} aria-hidden="true" />
+            <EmptyMascot />
             <p>이 기간에 시작한 세션이 없어요. 이전에 시작해 이어진 측정일 수 있어요.</p>
           </div>
         )}

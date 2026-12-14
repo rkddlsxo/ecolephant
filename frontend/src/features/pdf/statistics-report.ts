@@ -2,6 +2,7 @@ import { formatDuration } from '../../components/ui';
 import type { Point, Series } from '../statistics/charts';
 import {
   groupName,
+  policyLabel,
   showsPolicy,
   splitByPolicy,
   trendNote,
@@ -10,7 +11,7 @@ import {
   type Unit,
 } from '../statistics/model';
 import { correctionRatio, meanCorrection, summaryView } from '../history/format';
-import { STATE_COLORS } from '../statistics/StateDonut';
+import { STATE_COLORS } from '../statistics/StateBar';
 import {
   CONTENT_W,
   MARGIN,
@@ -73,7 +74,7 @@ function drawDonuts(doc: Pages, groups: Group[], policy: boolean) {
     if (col === 0) doc.ensure(rowH);
     const x = MARGIN + col * colW;
     const top = doc.y;
-    const title = policy ? `${groupName(group)} · 기준 ${group.policy_id}` : groupName(group);
+    const title = policy ? `${groupName(group)} · ${policyLabel(group)}` : groupName(group);
     doc.text(title, x, top + 10, 10, color.ink, 700);
     const { total, parts } = summaryView(group.summary);
     const cx = x + DONUT_R + DONUT_W / 2;
@@ -342,7 +343,7 @@ export async function createStatisticsPdf(input: StatisticsReportInput): Promise
   ];
   const metricW = metricHeaders.reduce((sum, h) => sum + h.w, 0);
   const policy = showsPolicy(input.groups);
-  const name = (g: Group) => (policy ? `${groupName(g)} · ${g.policy_id}` : groupName(g));
+  const name = (g: Group) => (policy ? `${groupName(g)} · ${policyLabel(g)}` : groupName(g));
   sectionTitle(doc, '전체');
   table(
     doc,

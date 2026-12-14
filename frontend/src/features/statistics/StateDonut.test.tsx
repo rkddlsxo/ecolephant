@@ -31,8 +31,20 @@ it('labels every slice with its share and time, and shows the normal share in th
 
 it('switches the centre to the hovered state', () => {
   render(<StateDonut title="웹캠 · 테스트" metrics={metrics} />);
-  fireEvent.mouseEnter(screen.getByText('주의').closest('li')!);
+  fireEvent.pointerEnter(screen.getByText('주의').closest('li')!, { pointerType: 'mouse' });
   expect(screen.getAllByText('25.0%')).toHaveLength(2);
+});
+
+it('toggles the centre with a tap on touch screens', () => {
+  render(<StateDonut title="웹캠 · 테스트" metrics={metrics} />);
+  const caution = screen.getByText('주의').closest('li')!;
+  // 터치는 pointerenter가 함께 오지만 마우스가 아니면 무시하고 누름으로만 바뀜
+  fireEvent.pointerEnter(caution, { pointerType: 'touch' });
+  fireEvent.click(caution);
+  expect(screen.getAllByText('25.0%')).toHaveLength(2);
+  expect(caution).toHaveClass('is-active');
+  fireEvent.click(caution);
+  expect(screen.getAllByText('25.0%')).toHaveLength(1);
 });
 
 it('does not draw an empty ring as data when there is no valid time', () => {

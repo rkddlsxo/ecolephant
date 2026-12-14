@@ -30,6 +30,8 @@ interface Measurement {
   routineDue: boolean;
   /** 다음 루틴까지 쌓인 실제 측정 시간(ms) */
   routineMs: number;
+  /** 알림 뒤 자세가 돌아온 횟수 (화면 칭찬용, 서버로 보내지 않음) */
+  cheer: number;
 }
 export const initialMeasurement: Measurement = {
   phase: 'idle',
@@ -53,5 +55,6 @@ export const initialMeasurement: Measurement = {
   alert: null,
   routineDue: false,
   routineMs: 0,
+  cheer: 0,
 };
 export const useMeasurement = create<Measurement>(() => initialMeasurement);

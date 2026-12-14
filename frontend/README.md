@@ -9,7 +9,8 @@ React 19 · TypeScript 5.9 · Vite 8 · npm workspace, Node 22 기준입니다.
 페이지 이동·탭 숨김·장치 종료 때 카메라 스트림을 정리합니다.
 연결이 종료된 카메라는 오류를 표시하고 다시 켤 수 있습니다.
 AI 모델 어댑터는 null이며 모델·WASM·가중치를 추가하지 않았습니다.
-선택형 Cognito 로그인은 계정 발급과 실서비스 검증을 기다립니다.
+로그인은 아이디·비밀번호 한 가지(`src/features/auth/demo-accounts.ts`)이며 로컬 실행과 배포 dev 서버 모두 같은 로그인 화면을 거칩니다.
+로컬에서는 로그인 뒤 로컬 토큰으로 서버에 붙어 계정끼리 기록이 나뉘지 않고, dev 서버(백엔드 게스트 모드)에서는 계정마다 기록이 나뉩니다.
 배포용 인증 API는 HTTPS이며 원격 화면의 명시적 루프백 API 설정은 거부합니다.
 기록 내보내기는 타임라인과 이벤트 전체 페이지를 불러오며 실패하거나 화면을 벗어나면 부분 파일을 만들지 않습니다.
 진행 중인 측정은 내보내는 동안 내용이 바뀔 수 있으므로 하나의 원자적 시점으로 보장하지 않습니다.
@@ -33,7 +34,7 @@ Flask와 함께 실행할 때는 `npm run setup`, `npm run dev`를 사용합니�
 - `src/components/CameraPreview.tsx`: 영상 표시·사용자 조작.
 - `src/features/measurement/model-adapter.ts`: 후속 모델 연결 자리.
 - `src/features/measurement/controller.ts`: 합성 세션의 전송·재시도·종료.
-- `src/features/auth/`: 로컬 실행과 Cognito 인증 경계.
+- `src/features/auth/`: 로그인 화면과 인증 경계 (로컬 토큰·계정별 게스트 토큰).
 - `src/pages/PreparePage.tsx`: 현재 기본 화면.
 - `src/pages/HistoryPage.tsx`: 기록·통계 조회.
 

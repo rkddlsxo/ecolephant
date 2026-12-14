@@ -25,3 +25,4 @@ test-results/
 
 # Self-hosted MediaPipe assets (npm run pose:assets)
 frontend/public/mediapipe/
+.claude/

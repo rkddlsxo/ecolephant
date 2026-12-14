@@ -4,14 +4,31 @@ import { resolveAuthConfig } from './config';
 describe('authentication configuration', () => {
   const loopback = 'http://127.0.0.1:5173';
 
-  it('preserves the existing loopback-only local development flow', () => {
+  it("shows the login page locally and then uses this computer's local token", () => {
+    const local = { kind: 'demo', apiBaseUrl: '', localToken: 'local-test-token' };
     expect(
       resolveAuthConfig({ DEV: true, VITE_LOCAL_TOKEN: 'local-test-token' }, loopback),
-    ).toEqual({
-      kind: 'local',
-      token: 'local-test-token',
-      apiBaseUrl: '',
-    });
+    ).toEqual(local);
+    expect(
+      resolveAuthConfig(
+        { DEV: true, VITE_AUTH_MODE: 'demo', VITE_LOCAL_TOKEN: 'local-test-token' },
+        loopback,
+      ),
+    ).toEqual(local);
+  });
+
+  it('uses per-account tokens when a local page talks to a remote dev server', () => {
+    expect(
+      resolveAuthConfig(
+        {
+          DEV: true,
+          VITE_AUTH_MODE: 'demo',
+          VITE_LOCAL_TOKEN: 'local-test-token',
+          VITE_API_BASE_URL: 'https://api.example.invalid',
+        },
+        loopback,
+      ),
+    ).toEqual({ kind: 'demo', apiBaseUrl: 'https://api.example.invalid', localToken: null });
   });
 
   it('allows camera-only preview on loopback without a backend token', () => {
@@ -44,48 +61,16 @@ describe('authentication configuration', () => {
     }
   });
 
-  it('requires valid public pool configuration and a secure API address', () => {
-    const env = {
-      DEV: false,
-      VITE_AUTH_MODE: 'cognito',
-      VITE_COGNITO_USER_POOL_ID: 'ap-northeast-2_Example1',
-      VITE_COGNITO_CLIENT_ID: 'exampleclient',
-      VITE_API_BASE_URL: 'https://api.example.invalid',
-    };
-    expect(resolveAuthConfig(env, 'https://app.example.invalid')).toEqual({
-      kind: 'cognito',
-      userPoolId: env.VITE_COGNITO_USER_POOL_ID,
-      clientId: env.VITE_COGNITO_CLIENT_ID,
-      apiBaseUrl: env.VITE_API_BASE_URL,
-    });
-    expect(
-      resolveAuthConfig({ ...env, VITE_COGNITO_CLIENT_ID: '' }, 'https://app.example.invalid').kind,
-    ).toBe('unavailable');
+  it('no longer offers Cognito', () => {
     expect(
       resolveAuthConfig(
-        { ...env, VITE_API_BASE_URL: 'http://api.example.invalid' },
+        { DEV: false, VITE_AUTH_MODE: 'cognito', VITE_API_BASE_URL: 'https://api.example.invalid' },
         'https://app.example.invalid',
       ).kind,
-    ).toBe('unavailable');
-    expect(
-      resolveAuthConfig(
-        { ...env, VITE_API_BASE_URL: 'https://user:password@api.example.invalid' },
-        'https://app.example.invalid',
-      ).kind,
-    ).toBe('unavailable');
-    expect(
-      resolveAuthConfig({ ...env, VITE_AUTH_MODE: 'unexpected' }, 'https://app.example.invalid')
-        .kind,
     ).toBe('unavailable');
   });
 
-  it('rejects loopback APIs from a public Cognito page, including alternate loopback names', () => {
-    const env = {
-      DEV: false,
-      VITE_AUTH_MODE: 'cognito',
-      VITE_COGNITO_USER_POOL_ID: 'ap-northeast-2_Example1',
-      VITE_COGNITO_CLIENT_ID: 'exampleclient',
-    };
+  it('rejects loopback APIs from a public login page, including alternate loopback names', () => {
     const localApis = [
       'http://127.0.0.1:5000',
       'https://127.0.0.2',
@@ -99,7 +84,10 @@ describe('authentication configuration', () => {
     for (const DEV of [true, false]) {
       for (const VITE_API_BASE_URL of localApis) {
         expect(
-          resolveAuthConfig({ ...env, DEV, VITE_API_BASE_URL }, 'https://app.example.invalid').kind,
+          resolveAuthConfig(
+            { DEV, VITE_AUTH_MODE: 'demo', VITE_API_BASE_URL },
+            'https://app.example.invalid',
+          ).kind,
         ).toBe('unavailable');
       }
     }
@@ -108,33 +96,16 @@ describe('authentication configuration', () => {
   it('does not mistake a public hostname beginning with 127 for a loopback address', () => {
     expect(
       resolveAuthConfig(
-        {
-          DEV: false,
-          VITE_AUTH_MODE: 'cognito',
-          VITE_COGNITO_USER_POOL_ID: 'ap-northeast-2_Example1',
-          VITE_COGNITO_CLIENT_ID: 'exampleclient',
-          VITE_API_BASE_URL: 'https://127.example.invalid',
-        },
+        { DEV: false, VITE_AUTH_MODE: 'demo', VITE_API_BASE_URL: 'https://127.example.invalid' },
         'https://app.example.invalid',
-      ).kind,
-    ).toBe('cognito');
+      ),
+    ).toEqual({ kind: 'demo', apiBaseUrl: 'https://127.example.invalid', localToken: null });
   });
 
-  it('requires HTTPS in a production build while preserving loopback development', () => {
-    const env = {
-      VITE_AUTH_MODE: 'cognito',
-      VITE_COGNITO_USER_POOL_ID: 'ap-northeast-2_Example1',
-      VITE_COGNITO_CLIENT_ID: 'exampleclient',
-      VITE_API_BASE_URL: 'http://127.0.0.1:5000',
-    };
+  it('requires HTTPS in a production build while allowing loopback development', () => {
+    const env = { VITE_AUTH_MODE: 'demo', VITE_API_BASE_URL: 'http://127.0.0.1:5000' };
     expect(resolveAuthConfig({ ...env, DEV: false }, loopback).kind).toBe('unavailable');
-    expect(resolveAuthConfig({ ...env, DEV: true }, loopback).kind).toBe('cognito');
-    expect(
-      resolveAuthConfig(
-        { ...env, DEV: true, VITE_API_BASE_URL: 'https://api.example.invalid' },
-        loopback,
-      ).kind,
-    ).toBe('cognito');
+    expect(resolveAuthConfig({ ...env, DEV: true }, loopback).kind).toBe('demo');
   });
 
   it('allows guest mode only on HTTPS pages with an HTTPS API', () => {
