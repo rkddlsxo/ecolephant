@@ -9,7 +9,12 @@ import type { Metrics } from '../../api/client';
  * 이 필드가 생기기 전에 저장된 세션 요약에는 값이 없으므로, 그때는 0으로 채우지 않고 null.
  */
 export function postureTypeTime(summary: Metrics): PostureTime | null {
-  const { chin_forward_ms: chin, head_down_ms: down, combined_posture_ms: both } = summary;
+  const record = summary as Record<string, unknown>;
+  const chin = typeof record.chin_forward_ms === 'number' ? record.chin_forward_ms : undefined;
+  const down = typeof record.head_down_ms === 'number' ? record.head_down_ms : undefined;
+  const both =
+    typeof record.combined_posture_ms === 'number' ? record.combined_posture_ms : undefined;
+
   if (chin === undefined || down === undefined || both === undefined) return null;
   return { chin_forward: chin, head_down: down + both };
 }
