@@ -1,4 +1,5 @@
 import { Buddy } from '../components/Buddy';
+import { AirPodsHeadCard } from '../features/measurement/airpods/AirPodsHeadCard';
 import { useCameraPipeline } from '../features/measurement/camera-pipeline';
 import { LiveCamera, PreviewCamera } from '../features/measurement/LiveCamera';
 import { useMeasurement } from '../state/measurement';
@@ -53,6 +54,7 @@ export function PreparePage() {
       <section className="panel" aria-label={measuring ? '측정 중인 카메라' : '카메라 미리보기'}>
         {measuring ? <LiveCamera /> : <PreviewCamera />}
       </section>
+      <AirPodsHeadCard />
     </div>
   );
 }

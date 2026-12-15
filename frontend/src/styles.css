@@ -7407,3 +7407,171 @@ button.profile-avatar:focus-visible {
   font-size: 13px;
   font-weight: 600;
 }
+
+/* ------------------------------------------------ AirPods 고개 각도 카드 (자세 확인) */
+.head-card {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  align-items: center;
+  gap: 32px;
+}
+.head-card-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.head-arc {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.head-arc.is-normal {
+  stroke: color-mix(in srgb, #3dbb8a 35%, white);
+}
+.head-arc.is-caution {
+  stroke: color-mix(in srgb, #f4b740 45%, white);
+}
+.head-arc.is-high {
+  stroke: color-mix(in srgb, #f07878 40%, white);
+}
+.head-arc-tick {
+  fill: #6b7f9e;
+  font-size: 11px;
+  font-weight: 700;
+}
+.head-ghost {
+  fill: none;
+  stroke: #b7c8de;
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.head-shape {
+  fill: #346db3;
+  stroke: #346db3;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.head-ear {
+  fill: rgb(255 255 255 / 0.55);
+  stroke: none;
+}
+.head-ghost .head-ear {
+  fill: none;
+  stroke: #b7c8de;
+}
+.head-card.level-caution .head-shape {
+  fill: #f4b740;
+  stroke: #f4b740;
+}
+.head-card.level-high .head-shape {
+  fill: #f07878;
+  stroke: #f07878;
+}
+.head-live {
+  transition: transform 0.2s ease-out;
+}
+.head-card-body h2 {
+  font-size: 17px;
+  margin-bottom: 10px;
+}
+.head-card-value {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--color-ink);
+}
+.head-card-value strong {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.head-card-value span {
+  font-size: 16px;
+  font-weight: 700;
+}
+.head-card-level {
+  margin-top: 8px;
+  font-weight: 800;
+  font-size: 15px;
+}
+.head-card-level.level-normal {
+  color: #24986b;
+}
+.head-card-level.level-caution {
+  color: #c98a0c;
+}
+.head-card-level.level-high {
+  color: #d95454;
+}
+.head-card-note {
+  margin-top: 12px;
+  color: #5d7192;
+  font-size: 14px;
+  line-height: 1.6;
+}
+@media (max-width: 720px) {
+  .head-card {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .head-card-figure {
+    max-width: 240px;
+    margin: 0 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .head-live {
+    transition: none;
+  }
+}
+
+/* AirPods 카드: 좁은 등록 카드 안에서도 넘치지 않게 (버튼은 줄바꿈, 수치는 한 줄 세 칸) */
+.calibration-progress,
+.airpods-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+.airpods-actions {
+  flex-wrap: wrap;
+}
+.airpods-actions > * {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.airpods-stats {
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+}
+.airpods-stats dd {
+  font-family: var(--font-round);
+  font-weight: 800;
+}
+
+/* 측정 방식 드롭다운: 값이 길어도('웹캠 + AirPods') 한 줄로, 칸은 내용만큼 넓어짐 */
+.measure-mode-select .select-trigger {
+  width: auto;
+  min-width: 168px;
+  white-space: nowrap;
+}
+.measure-mode-select .select-trigger > * {
+  white-space: nowrap;
+}
+.measure-mode-select .select-list {
+  width: auto;
+  min-width: 100%;
+  white-space: nowrap;
+}
+.measure-mode-select .select-option {
+  white-space: nowrap;
+}
+/* 토글 카드: 칸이 좁아지면 세 칸 → 두 칸 → 한 칸으로 (글자가 세로로 쪼개지지 않게) */
+.measure-toggles {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.airpods-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.airpods-stats div {
+  padding: 10px;
+}
