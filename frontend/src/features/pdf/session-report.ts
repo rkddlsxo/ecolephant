@@ -14,9 +14,11 @@ import {
   Pages,
   chip,
   color,
+  dot,
   finishDocument,
   sectionTitle,
   startDocument,
+  tableHead,
 } from './canvas-doc';
 
 type Bucket = components['schemas']['Timeline']['buckets'][number];
@@ -31,25 +33,15 @@ export type ReportInput = {
 function drawTitle(doc: Pages, session: Session) {
   doc.text(formatDate(session.started_at), MARGIN, doc.y + 18, 20, color.ink, 750);
   doc.font(20, 750);
-  let x = MARGIN + doc.ctx.measureText(formatDate(session.started_at)).width + 10;
+  const x = MARGIN + doc.ctx.measureText(formatDate(session.started_at)).width + 10;
   const done = session.status === 'completed';
-  x +=
-    chip(
-      doc,
-      statusLabel(session.status),
-      x,
-      doc.y + 14,
-      done ? '#dcfce7' : '#fef3c7',
-      done ? '#15803d' : '#b45309',
-    ) + 6;
-  const real = session.data_source === 'real';
   chip(
     doc,
-    real ? '실제' : '테스트',
+    statusLabel(session.status),
     x,
     doc.y + 14,
-    real ? color.tint : '#efe9f0',
-    real ? color.primary : '#644068',
+    done ? '#dcfce7' : '#fef3c7',
+    done ? '#15803d' : '#b45309',
   );
   doc.text(
     `${modeLabel[session.requested_mode]} 방식으로 측정한 세션 · 측정 길이 ${sessionLength(session)}`,
@@ -76,21 +68,21 @@ function drawSummaryBlock(doc: Pages, mode: string, view: ReturnType<typeof summ
   const w = (CONTENT_W - gap * 2) / 3;
   view.tiles.forEach((tile, i) => {
     const x = MARGIN + i * (w + gap);
-    doc.strokeRect(x, doc.y, w, TILE_H, color.line, 6);
-    doc.text(tile.label, x + 12, doc.y + 18, 9, color.muted, 600);
-    doc.text(tile.value, x + 12, doc.y + 40, 17, color.ink, 750);
+    doc.rect(x, doc.y, w, TILE_H, color.soft, 14);
+    doc.text(tile.label, x + 12, doc.y + 18, 9, color.muted, 700);
+    doc.text(tile.value, x + 12, doc.y + 40, 17, color.ink, 800);
     if ('caption' in tile && tile.caption)
       doc.text(tile.caption, x + 12, doc.y + 54, 8, color.muted);
   });
   doc.y += TILE_H + 14;
 
   // 분포 막대 (가로 전체)
-  const barH = 7;
-  doc.rect(MARGIN, doc.y, CONTENT_W, barH, color.soft, 3.5);
+  const barH = 10;
+  doc.rect(MARGIN, doc.y, CONTENT_W, barH, color.soft, barH / 2);
   if (view.total > 0) {
     doc.ctx.save();
     doc.ctx.beginPath();
-    doc.ctx.roundRect(MARGIN, doc.y, CONTENT_W, barH, 3.5);
+    doc.ctx.roundRect(MARGIN, doc.y, CONTENT_W, barH, barH / 2);
     doc.ctx.clip();
     let x = MARGIN;
     view.parts.forEach(({ key, ms }) => {
@@ -104,7 +96,7 @@ function drawSummaryBlock(doc: Pages, mode: string, view: ReturnType<typeof summ
   const ly = doc.y + barH + 12;
   view.parts.forEach(({ key, label, ms }) => {
     const text = `${label} ${formatDuration(ms)}`;
-    doc.rect(lx, ly - 7, 7, 7, color[key], 1.5);
+    dot(doc, lx, ly - 3, color[key]);
     doc.text(text, lx + 11, ly, 8.5, color.muted);
     doc.font(8.5);
     lx += 11 + doc.ctx.measureText(text).width + 14;
@@ -168,9 +160,9 @@ const columns = [
 const ROW_H = 22;
 
 function tableHeader(doc: Pages) {
-  doc.rect(MARGIN, doc.y, CONTENT_W, ROW_H, color.soft, 4);
-  columns.forEach((c) => doc.text(c.label, MARGIN + c.x + 8, doc.y + 15, 9, color.muted, 600));
-  doc.y += ROW_H;
+  tableHead(doc, ROW_H);
+  columns.forEach((c) => doc.text(c.label, MARGIN + c.x + 8, doc.y + 15, 8.5, color.muted, 700));
+  doc.y += ROW_H + 2;
 }
 
 function drawTimeline(doc: Pages, buckets: Bucket[]) {
@@ -185,7 +177,7 @@ function drawTimeline(doc: Pages, buckets: Bucket[]) {
       ['판단 불가', color.unknown],
     ] as const
   ).forEach(([label, fill]) => {
-    doc.rect(lx, doc.y - 4, 7, 7, fill, 1.5);
+    dot(doc, lx, doc.y - 0.5, fill);
     doc.text(label, lx + 11, doc.y + 3, 8, color.muted);
     doc.font(8);
     lx += 11 + doc.ctx.measureText(label).width + 12;
@@ -230,7 +222,7 @@ function drawTimeline(doc: Pages, buckets: Bucket[]) {
       doc.text(formatDuration(ms), MARGIN + columns[i + 3].x + 8, base, 9, color.ink),
     );
     doc.y += ROW_H;
-    doc.hline(doc.y, '#eceef0');
+    doc.hline(doc.y, color.line);
   });
   doc.y += 18;
 }

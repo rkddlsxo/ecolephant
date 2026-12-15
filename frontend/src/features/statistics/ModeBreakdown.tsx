@@ -82,10 +82,6 @@ export function primaryFirst(groups: readonly Group[]) {
   );
 }
 
-function sourceLabel(group: Group) {
-  return group.data_source === 'real' ? '실제 기록' : '테스트 기록';
-}
-
 /**
  * 측정 방식마다 한 판정 기준의 기록만 남긴다: 이 앱의 판정 기준이 있으면 그것, 없으면 그 방식에서
  * 가장 최근 기준(추이 그래프와 같은 규칙). 이전 기준 기록은 비율을 합칠 수 없어 보여 주지 않는다.
@@ -164,7 +160,6 @@ export function ModeBreakdown({
 
               {expanded && (
                 <div className="mode-detail">
-                  <p className="mode-source">{sourceLabel(primary!)}</p>
                   {app ? (
                     <StateBar metrics={summary} />
                   ) : (

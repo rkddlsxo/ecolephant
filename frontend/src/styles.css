@@ -7272,3 +7272,138 @@ button.profile-avatar:focus-visible {
     transition: none;
   }
 }
+
+/* 정상 범위 비율 추이: 범례는 제목 아래 한 줄로 나란히 */
+.stats-trend .session-section-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.stats-trend .stats-legend {
+  flex-wrap: nowrap;
+  gap: 14px;
+  white-space: nowrap;
+}
+.stats-trend .stats-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* ══ 자세가 무너지는 시간대 ══ */
+.stats-heatmap {
+  grid-column: span 12;
+}
+.heatmap-lead {
+  margin: -4px 0 14px;
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.heatmap {
+  display: grid;
+  gap: 4px;
+}
+.heatmap-row {
+  display: grid;
+  grid-template-columns: 22px repeat(var(--hours), minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+}
+.heatmap-day,
+.heatmap-hour {
+  color: color-mix(in srgb, var(--color-ink) 55%, white);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.heatmap-cell {
+  aspect-ratio: 1.4;
+  min-height: 14px;
+  border-radius: 6px;
+}
+.heat-empty {
+  background: color-mix(in srgb, var(--color-tint) 45%, white);
+}
+.heat-none {
+  background: repeating-linear-gradient(135deg, #e7edf6 0 3px, #f5f8fc 3px 6px);
+}
+.heat-0 {
+  background: #fff4d6;
+}
+.heat-1 {
+  background: #fde3a0;
+}
+.heat-2 {
+  background: #f8c95c;
+}
+.heat-3 {
+  background: #e9a21b;
+}
+.heatmap-cell.is-peak {
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 4px var(--color-ink);
+}
+.heatmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 14px;
+  color: color-mix(in srgb, var(--color-ink) 60%, white);
+  font-size: 12px;
+}
+.heatmap-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.heatmap-legend i {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+}
+@media (max-width: 760px) {
+  .heatmap,
+  .heatmap-row {
+    gap: 2px;
+  }
+  .heatmap-row {
+    grid-template-columns: 18px repeat(var(--hours), minmax(0, 1fr));
+  }
+  .heatmap-cell {
+    aspect-ratio: auto;
+    height: 18px;
+    min-height: 0;
+    border-radius: 4px;
+  }
+  .heatmap-hour {
+    font-size: 10px;
+  }
+}
+.heatmap-hour {
+  overflow: visible;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .heatmap-hour:not(.is-six) {
+    visibility: hidden;
+  }
+}
+.heatmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 14px;
+}
+.heatmap-head .history-section-title {
+  margin: 0;
+}
+.heatmap-range {
+  color: color-mix(in srgb, var(--color-ink) 55%, white);
+  font-size: 13px;
+  font-weight: 600;
+}

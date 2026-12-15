@@ -246,7 +246,7 @@ export function MeasurePage() {
                 <p className="buddy-sub">서버에는 판정 결과와 변화량 숫자만 보내요.</p>
               </>
             ) : (
-              <p>가상 입력으로 하는 테스트입니다.</p>
+              <p>가상 입력으로 측정하고 있어요.</p>
             )}
             {(hint || draft) && (
               <p className="buddy-foot">

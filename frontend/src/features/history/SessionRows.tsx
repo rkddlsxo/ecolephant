@@ -32,11 +32,6 @@ export function SessionRows({ items }: { items: Session[] }) {
             <span className={`history-chip ${completed ? 'is-done' : 'is-open'}`}>
               {statusLabel(session.status)}
             </span>
-            <span
-              className={`history-chip ${session.data_source === 'real' ? 'is-real' : 'is-test'}`}
-            >
-              {session.data_source === 'real' ? '실제' : '테스트'}
-            </span>
             <ChevronRight size={18} className="history-row-arrow" aria-hidden="true" />
           </Link>
         );

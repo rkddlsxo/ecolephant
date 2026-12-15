@@ -9,6 +9,7 @@ import { Button, ErrorState, formatDuration, Loading, modeLabel, Notice } from '
 import { BarChart, LineChart, SERIES_COLORS } from '../features/statistics/charts';
 import { buildStatsView, trendNote, type Unit } from '../features/statistics/model';
 import { ModeBreakdown, ModeRecordsTable } from '../features/statistics/ModeBreakdown';
+import { HeatmapCard } from '../features/statistics/InsightCards';
 import { useSeoulDayEnd } from '../features/history/useSeoulDayEnd';
 
 /** 서버 통계 조회는 최대 366일이라 '전체'는 오늘까지 최근 366일 */
@@ -247,6 +248,8 @@ export function StatisticsPage() {
                   </p>
                 )}
               </section>
+
+              <HeatmapCard mode={mode} />
 
               <section className="panel stats-chart-panel stats-valid">
                 <h2 className="history-section-title">유효 측정 시간</h2>

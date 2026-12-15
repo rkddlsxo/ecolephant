@@ -220,13 +220,12 @@ describe('history statistics', () => {
     // 유효 시간이 없는 방식: 비율·교정 지표를 지어내지 않음
     fireEvent.click(rows()[1]!);
     let detail = document.querySelector('.mode-detail') as HTMLElement;
-    expect(within(detail).getByText('실제 기록')).toBeInTheDocument();
     expect(within(detail).getByText('유효 측정 시간이 없어요.')).toBeInTheDocument();
     expect(within(detail).getAllByText('—')).toHaveLength(2);
 
     fireEvent.click(rows()[0]!);
     detail = document.querySelector('.mode-detail') as HTMLElement;
-    expect(within(detail).getByText('테스트 기록')).toBeInTheDocument();
+    expect(detail).not.toHaveTextContent('테스트');
     // PC 화면은 도넛: 가운데 정상 비율 + 범례의 정상·높음(각각 50%)
     expect(within(detail).getAllByText('50.0%')).toHaveLength(3);
     expect(within(detail).getByText('1/1회')).toBeInTheDocument();
