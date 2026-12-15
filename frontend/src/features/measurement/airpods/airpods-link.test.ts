@@ -380,11 +380,12 @@ describe('controller helpers', () => {
     expect(startProblem('combined', all)).toBeNull();
   });
 
-  it('read the dev flags only on the dev server', () => {
-    expect(airpodsHelperEnabled('?airpods=helper', false)).toBe(false);
-    expect(airpodsHelperEnabled('?airpods=helper', true)).toBe(true);
-    expect(airpodsHelperEnabled('', true)).toBe(true); // remembered for the tab
-    expect(airpodsHelperEnabled('?airpods=off', true)).toBe(false);
+  it('turns the helper on with the URL flag, on the deployed build as well', () => {
+    expect(airpodsHelperEnabled('')).toBe(false);
+    expect(airpodsHelperEnabled('?airpods=helper')).toBe(true);
+    expect(airpodsHelperEnabled('')).toBe(true); // remembered for the tab
+    expect(airpodsHelperEnabled('?airpods=off')).toBe(false);
+    expect(airpodsHelperEnabled('')).toBe(false);
     expect(airpodsSign('?airpods-sign=-1')).toBe(-1);
     expect(airpodsSign('')).toBe(-1);
     expect(airpodsSign('?airpods-sign=1')).toBe(1);

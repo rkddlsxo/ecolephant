@@ -3,7 +3,7 @@ import { CheckCircle2, Info } from 'lucide-react';
 import { calibrationTips, guideLabel } from '@ecolephant/ai';
 import { Button } from '../../components/ui';
 import { AirPodsDevStatus } from './airpods/AirPodsDevStatus';
-import { airpodsHelperEnabled, airpodsLink } from './airpods/airpods-link';
+import { airpodsLink } from './airpods/airpods-link';
 import {
   cameraPipeline,
   restartLabel,
@@ -24,10 +24,10 @@ function guideText(guide: PipelineView['guide']) {
 export function CalibrationControl({ disabled = false }: { disabled?: boolean }) {
   const view = useCameraPipeline();
   const ready = view.status === 'running';
-  // On the dev server the AirPods section is always shown so the helper can be connected from
-  // here; connecting (or `?airpods=helper`) turns the AirPods path on for the tab. When it
-  // streams, the AirPods baseline is taken together with the camera one.
-  const helper = airpodsHelperEnabled() || import.meta.env.DEV;
+  // The AirPods section is always shown (dev server and deployed build) so the helper can be
+  // connected from here; connecting turns the AirPods path on for the tab. When it streams, the
+  // AirPods baseline is taken together with the camera one.
+  const helper = true;
   // 등록이 막 끝난 순간: 진행 카드를 잠깐(1.8초) "다 됐어요"로 두고 카메라 테두리를 한 번 반짝인다.
   const [justDone, setJustDone] = useState(false);
   const wasCalibrating = useRef(view.calibrating);
