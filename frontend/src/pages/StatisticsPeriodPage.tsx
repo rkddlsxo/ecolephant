@@ -96,9 +96,7 @@ function PeriodDetail({ period, onBack }: { period: PeriodSearch; onBack: () => 
             mode={group.active_mode}
             metrics={group.summary}
             title={current.length === 1 ? '요약' : modeLabel[group.active_mode]}
-            sub={`${current.length === 1 ? `${modeLabel[group.active_mode]} · ` : ''}${
-              group.data_source === 'real' ? '실제 기록' : '테스트 기록'
-            }`}
+            sub={current.length === 1 ? modeLabel[group.active_mode] : undefined}
           />
         ))
       ) : (

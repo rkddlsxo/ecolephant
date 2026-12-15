@@ -23,7 +23,16 @@ export function groupKey(group: Group) {
   return `${group.data_source}:${group.active_mode}:${group.policy_id}`;
 }
 export function groupName(group: Group) {
-  return `${modeLabel[group.active_mode]} · ${group.data_source === 'real' ? '실제' : '테스트'}`;
+  return `${modeLabel[group.active_mode]} · ${group.data_source === 'real' ? '실제' : '연습'}`;
+}
+/**
+ * 화면에 보일 이름: 측정 방식만. 같은 방식에 실제·테스트 기록이 함께 있을 때만 출처를 붙인다.
+ */
+export function shortGroupName(group: Group, groups: Group[]) {
+  const mixed = groups.some(
+    (other) => other.active_mode === group.active_mode && other.data_source !== group.data_source,
+  );
+  return mixed ? groupName(group) : modeLabel[group.active_mode];
 }
 /** 판정 기준 이름: 내부 ID(draft-web-v2 같은 것) 대신 지금/이전만 알려 준다. */
 export function policyLabel(group: Group, current: string = policy.policy_id) {
@@ -96,7 +105,8 @@ export function buildStatsView(groups: Group[], unit: Unit): StatsView {
     const byStart = new Map(group.buckets.map((b) => [b.starts_at, b.metrics]));
     return {
       key: groupKey(group),
-      name: groupName(group),
+      // 선 이름은 측정 방식만 (같은 방식에 실제·테스트가 섞였을 때만 구분)
+      name: shortGroupName(group, lineGroups),
       color: SERIES_COLORS[index % SERIES_COLORS.length]!,
       points: trendLabels.map(({ x, label }) => {
         const metrics = byStart.get(x);

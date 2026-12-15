@@ -86,11 +86,6 @@ export function AirPodsDevStatus() {
         </p>
       )}
 
-      <p className="airpods-note">
-        {/* Before connecting, the sign the next connection will use. */}축 부호{' '}
-        {(live ? view.sign : airpodsSign()) > 0 ? '+1' : '−1'} · 검증 전 값이에요.
-      </p>
-
       <div className="airpods-actions">
         {live ? (
           <>

@@ -156,7 +156,8 @@ export function LineChart({
 }) {
   const [ref, width] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
-  const directLabels = series.length > 1;
+  // 좁은 화면(모바일)에서는 선 끝 이름 없이 점만: 그래프가 폭을 꽉 채우고 이름은 위 범례가 알려 줌
+  const directLabels = series.length > 1 && width >= 560;
   // 오른쪽 여백은 가장 긴 계열 이름에 맞춤 (한글 약 12px, 그 외 약 7px로 어림, 최대 170px)
   // 오른쪽 여백 = 선 끝과 이름 사이 간격 + 가장 긴 이름 폭 + 왼쪽 바깥 여백과 같은 값
   const labelWidth = Math.max(0, ...series.map((s) => textWidth(s.name)));

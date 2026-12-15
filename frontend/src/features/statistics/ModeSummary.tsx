@@ -23,7 +23,7 @@ export function ModeSummary({
   metrics: Metrics;
   /** 카드 제목 (예: '요약', '웹캠') */
   title: string;
-  /** 제목 옆 작은 글 (예: '웹캠 · 테스트 기록') */
+  /** 제목 옆 작은 글 (예: '웹캠') */
   sub?: string;
 }) {
   const app = useAppLayout();

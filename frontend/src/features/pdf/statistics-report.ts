@@ -1,8 +1,8 @@
 import { formatDuration } from '../../components/ui';
 import type { Point, Series } from '../statistics/charts';
 import {
-  groupName,
   policyLabel,
+  shortGroupName,
   showsPolicy,
   splitByPolicy,
   trendNote,
@@ -17,9 +17,11 @@ import {
   MARGIN,
   Pages,
   color,
+  dot,
   finishDocument,
   sectionTitle,
   startDocument,
+  tableHead,
 } from './canvas-doc';
 
 export type StatisticsReportInput = {
@@ -51,22 +53,29 @@ function drawTiles(doc: Pages, input: StatisticsReportInput) {
   ] as const;
   const gap = 10;
   const w = (CONTENT_W - gap * 2) / 3;
-  const h = 58;
+  const h = 64;
   doc.ensure(h + 16);
+  // 화면과 같이 첫 타일(유효 측정 시간)은 파란 카드, 나머지는 하얀 카드
   tiles.forEach(([label, value], i) => {
     const x = MARGIN + i * (w + gap);
-    doc.strokeRect(x, doc.y, w, h, color.line, 6);
-    doc.text(label, x + 12, doc.y + 20, 9, color.muted, 600);
-    doc.text(value, x + 12, doc.y + 44, 17, color.ink, 750);
+    const hero = i === 0;
+    doc.ctx.save();
+    doc.ctx.shadowColor = 'rgba(20, 48, 92, 0.10)';
+    doc.ctx.shadowBlur = 12;
+    doc.ctx.shadowOffsetY = 3;
+    doc.rect(x, doc.y, w, h, hero ? color.primary : color.card, 16);
+    doc.ctx.restore();
+    doc.text(label, x + 16, doc.y + 23, 9, hero ? 'rgba(255,255,255,0.85)' : color.muted, 700);
+    doc.text(value, x + 16, doc.y + 48, 17, hero ? 'white' : color.ink, 800);
   });
-  doc.y += h + 22;
+  doc.y += h + 18;
 }
 
 const DONUT_R = 34;
 const DONUT_W = 12;
 
 /** 화면의 '자세 상태 분포'와 같은 도넛. 그룹마다 하나, 한 줄에 두 개씩 */
-function drawDonuts(doc: Pages, groups: Group[], policy: boolean) {
+function drawDonuts(doc: Pages, groups: Group[], policy: boolean, all: Group[]) {
   const colW = CONTENT_W / 2;
   const rowH = DONUT_R * 2 + DONUT_W + 34;
   groups.forEach((group, index) => {
@@ -74,8 +83,9 @@ function drawDonuts(doc: Pages, groups: Group[], policy: boolean) {
     if (col === 0) doc.ensure(rowH);
     const x = MARGIN + col * colW;
     const top = doc.y;
-    const title = policy ? `${groupName(group)} · ${policyLabel(group)}` : groupName(group);
-    doc.text(title, x, top + 10, 10, color.ink, 700);
+    const base = shortGroupName(group, all);
+    const title = policy ? `${base} · ${policyLabel(group)}` : base;
+    doc.text(title, x, top + 10, 10.5, color.ink, 800);
     const { total, parts } = summaryView(group.summary);
     const cx = x + DONUT_R + DONUT_W / 2;
     const cy = top + 22 + DONUT_R + DONUT_W / 2;
@@ -113,7 +123,7 @@ function drawDonuts(doc: Pages, groups: Group[], policy: boolean) {
     const lx = x + DONUT_R * 2 + DONUT_W + 18;
     parts.forEach((part, i) => {
       const ly = top + 36 + i * 16;
-      doc.rect(lx, ly - 7, 8, 8, STATE_COLORS[part.key], 2);
+      dot(doc, lx, ly - 3, STATE_COLORS[part.key], 4);
       doc.text(part.label, lx + 13, ly, 9, color.muted);
       doc.text(
         total > 0 ? `${((part.ms / total) * 100).toFixed(1)}%` : '—',
@@ -148,7 +158,7 @@ function xLabels(doc: Pages, labels: { label: string }[], xAt: (i: number) => nu
 function grid(doc: Pages, ticks: number[], yAt: (v: number) => number, fmt: (v: number) => string) {
   ticks.forEach((t) => {
     const y = yAt(t);
-    doc.ctx.strokeStyle = '#eceef0';
+    doc.ctx.strokeStyle = color.line;
     doc.ctx.lineWidth = 0.6;
     doc.ctx.beginPath();
     doc.ctx.moveTo(MARGIN + AXIS_W, y);
@@ -164,8 +174,8 @@ function drawLineChart(doc: Pages, labels: { label: string }[], series: Series[]
   if (series.length > 1) {
     let lx = MARGIN;
     series.forEach((s) => {
-      doc.rect(lx, doc.y - 4, 8, 8, s.color, 2);
-      doc.text(s.name, lx + 12, doc.y + 3, 8.5, color.muted);
+      dot(doc, lx, doc.y, s.color, 4);
+      doc.text(s.name, lx + 12, doc.y + 3, 8.5, color.muted, 600);
       doc.font(8.5);
       lx += 12 + doc.ctx.measureText(s.name).width + 14;
     });
@@ -179,7 +189,9 @@ function drawLineChart(doc: Pages, labels: { label: string }[], series: Series[]
   grid(doc, [0, 25, 50, 75, 100], yAt, (v) => `${v}%`);
   series.forEach((s) => {
     doc.ctx.strokeStyle = s.color;
-    doc.ctx.lineWidth = 1.5;
+    doc.ctx.lineWidth = 2;
+    doc.ctx.lineJoin = 'round';
+    doc.ctx.lineCap = 'round';
     doc.ctx.beginPath();
     let pen = false;
     s.points.forEach((p, i) => {
@@ -222,7 +234,7 @@ function drawBarChart(doc: Pages, points: Point[]) {
     const h = ((p.value ?? 0) / max) * CHART_H;
     if (h <= 0) return;
     const x = MARGIN + AXIS_W + 4 + i * slot + (slot - barW) / 2;
-    doc.ctx.fillStyle = '#2a78d6';
+    doc.ctx.fillStyle = color.primary;
     doc.ctx.beginPath();
     doc.ctx.roundRect(x, top + CHART_H - h, barW, h, [
       Math.min(3, barW / 2, h),
@@ -236,30 +248,43 @@ function drawBarChart(doc: Pages, points: Point[]) {
   doc.y = top + CHART_H + 28;
 }
 
-const ROW_H = 20;
-function table(doc: Pages, headers: { label: string; w: number }[], rows: string[][]) {
+const ROW_H = 22;
+/** 칸보다 길면 끝을 …로 줄인다 (글꼴은 미리 맞춰 둔 상태) */
+function fit(doc: Pages, text: string, width: number) {
+  if (doc.ctx.measureText(text).width <= width) return text;
+  let cut = text;
+  while (cut.length > 1 && doc.ctx.measureText(`${cut}…`).width > width) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}…`;
+}
+/** 화면 표와 같이 앞 `left`칸(날짜·방식)은 왼쪽, 나머지 숫자 칸은 가운데 정렬 */
+function table(doc: Pages, headers: { label: string; w: number }[], rows: string[][], left = 1) {
+  const cellX = (x: number, i: number) => (i < left ? x + 10 : x + headers[i]!.w / 2);
+  const align = (i: number): CanvasTextAlign => (i < left ? 'left' : 'center');
   const header = () => {
-    doc.rect(MARGIN, doc.y, CONTENT_W, ROW_H, color.soft, 4);
+    tableHead(doc, ROW_H);
     let x = MARGIN;
-    headers.forEach((h) => {
-      doc.text(h.label, x + 8, doc.y + 14, 8.5, color.muted, 600);
+    headers.forEach((h, i) => {
+      doc.text(h.label, cellX(x, i), doc.y + 14.5, 8, color.muted, 700, align(i));
       x += h.w;
     });
-    doc.y += ROW_H;
+    doc.y += ROW_H + 2;
   };
   doc.ensure(ROW_H * 2);
   header();
-  rows.forEach((row) => {
+  rows.forEach((row, index) => {
     if (doc.ensure(ROW_H)) header();
     let x = MARGIN;
     row.forEach((cell, i) => {
-      doc.text(cell, x + 8, doc.y + 14, 8.5, color.ink);
+      const weight = i === 0 ? 700 : 400;
+      doc.font(8.5, weight);
+      const text = fit(doc, cell, headers[i]!.w - 14);
+      doc.text(text, cellX(x, i), doc.y + 14.5, 8.5, color.ink, weight, align(i));
       x += headers[i]!.w;
     });
     doc.y += ROW_H;
-    doc.hline(doc.y, '#eceef0');
+    if (index < rows.length - 1) doc.hline(doc.y, color.line);
   });
-  doc.y += 16;
+  doc.y += 12;
 }
 
 function metricCells(m: Group['summary']) {
@@ -291,9 +316,9 @@ const hourFormat = new Intl.DateTimeFormat('ko-KR', {
 
 export async function createStatisticsPdf(input: StatisticsReportInput): Promise<Blob> {
   const doc = await startDocument('통계 리포트');
-  doc.text('통계·추이', MARGIN, doc.y + 18, 20, color.ink, 750);
-  doc.text(`${input.filterLabel} · ${input.rangeLabel}`, MARGIN, doc.y + 38, 10, color.muted);
-  doc.y += 58;
+  doc.text('통계·추이', MARGIN, doc.y + 22, 24, color.ink, 800);
+  doc.text(`${input.filterLabel} · ${input.rangeLabel}`, MARGIN, doc.y + 42, 10, color.muted);
+  doc.y += 60;
 
   if (!input.groups.length && !input.unassigned) {
     doc.text('이 기간에는 통계가 없어요.', MARGIN, doc.y + 10, 11, color.faint);
@@ -306,7 +331,7 @@ export async function createStatisticsPdf(input: StatisticsReportInput): Promise
     // 화면과 같이 지금 판정 기준 묶음만 그린다.
     const byPolicy = splitByPolicy(input.groups);
     sectionTitle(doc, '자세 상태 분포');
-    drawDonuts(doc, byPolicy.current, false);
+    drawDonuts(doc, byPolicy.current, false, input.groups);
     if (byPolicy.older.length) {
       doc.text(
         `이전 판정 기준으로 잰 기록 ${formatDuration(byPolicy.olderValidMs)}은 기준이 달라 분포에서 뺐어요.`,
@@ -343,7 +368,10 @@ export async function createStatisticsPdf(input: StatisticsReportInput): Promise
   ];
   const metricW = metricHeaders.reduce((sum, h) => sum + h.w, 0);
   const policy = showsPolicy(input.groups);
-  const name = (g: Group) => (policy ? `${groupName(g)} · ${policyLabel(g)}` : groupName(g));
+  const name = (g: Group) => {
+    const base = shortGroupName(g, input.groups);
+    return policy ? `${base} · ${policyLabel(g)}` : base;
+  };
   sectionTitle(doc, '전체');
   table(
     doc,
@@ -365,10 +393,19 @@ export async function createStatisticsPdf(input: StatisticsReportInput): Promise
         name(g),
         ...metricCells(b.metrics),
       ]),
+      2,
     );
   }
-  if (input.unassignedApplies && input.unassigned > 0)
-    doc.text(`미분류 시간 ${formatDuration(input.unassigned)}`, MARGIN, doc.y, 9, color.muted);
+  if (input.unassignedApplies && input.unassigned > 0) {
+    doc.text(
+      `측정 방식을 알 수 없는 미분류 시간 ${formatDuration(input.unassigned)}은 통계에서 빠져 있어요.`,
+      MARGIN,
+      doc.y + 4,
+      8.5,
+      color.faint,
+    );
+    doc.y += 14;
+  }
 
   return finishDocument(doc);
 }

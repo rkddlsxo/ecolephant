@@ -96,8 +96,10 @@ test('sums additive totals across groups and charts ratios per mode', async () =
   expect(screen.getByText('0분 5초')).toBeInTheDocument();
   expect(screen.getByRole('img', { name: /정상 범위 비율 추이/ })).toBeInTheDocument();
   expect(screen.getByRole('img', { name: /유효 측정 시간/ })).toBeInTheDocument();
-  // 방식이 다르면 선을 따로 그리고, 이름표가 붙음
-  expect(screen.getAllByText('웹캠 · 테스트').length).toBeGreaterThan(0);
+  // 방식이 다르면 선을 따로 그리고, 범례에 방식 이름만 붙음 (테스트·실제 구분 없음)
+  const legend = document.querySelector('.stats-trend .stats-legend')!;
+  expect(legend).toHaveTextContent('웹캠');
+  expect(legend).not.toHaveTextContent('테스트');
   expect(screen.queryByTestId('trend-note')).not.toBeInTheDocument();
   // 측정 방식별 목록: 접힌 채로 방식 이름만 보임
   const rows = [...document.querySelectorAll('.mode-row')];
@@ -129,7 +131,10 @@ test('changing the mode filter requests that mode and hides unassigned time', as
 test('starts with every filter on 전체 and lets in-progress sessions be excluded', async () => {
   setup();
   await screen.findByText(/이 기간에는 통계가 없어요/);
-  const first = mocks.api.statistics.mock.calls[0]![0];
+  // 지난주 돌아보기·시간대 격자도 따로 조회하므로, 기간 필터(전체 = 366일) 조회를 찾는다
+  const first = mocks.api.statistics.mock.calls
+    .map(([params]) => params)
+    .find((params) => Date.parse(params.to) - Date.parse(params.from) === 366 * 86400000)!;
   expect(first).toMatchObject({ include_active: 'true', group_by: 'day' });
   expect(first.mode).toBeUndefined();
   expect(Date.parse(first.to) - Date.parse(first.from)).toBe(366 * 86400000);
@@ -273,7 +278,7 @@ test('shows one row per mode and leaves out records of another judging policy', 
   await screen.findAllByText('1분 56초');
   expect(document.querySelectorAll('.mode-row')).toHaveLength(1);
   // 지금 기준 기록만 보여 주고, 이전 기준 기록은 비율을 합칠 수 없어 보이지 않음. 기준 ID도 안 씀
-  expect(document.querySelector('.mode-source')).toHaveTextContent('테스트 기록');
+  expect(document.querySelector('.stats-modes')).not.toHaveTextContent('테스트');
   expect(document.body).not.toHaveTextContent('draft-web-v1');
   expect(document.body).not.toHaveTextContent('0분 56초');
 });

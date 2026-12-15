@@ -15,7 +15,7 @@ describe('AirPods helper section', () => {
     const section = screen.getByRole('region', { name: 'AirPods 연결' });
     expect(within(section).getByRole('status')).toHaveTextContent('연결 안 됨');
     expect(section.querySelector('dl')).toBeNull();
-    expect(within(section).getByText(/검증 전/)).toBeInTheDocument();
+    expect(section).not.toHaveTextContent('축 부호');
     expect(within(section).getByRole('button', { name: '도우미 연결' })).toBeInTheDocument();
   });
 

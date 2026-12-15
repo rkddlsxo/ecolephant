@@ -289,9 +289,6 @@ export function SessionPage() {
             <span className={`history-chip ${data.status === 'completed' ? 'is-done' : 'is-open'}`}>
               {statusLabel(data.status)}
             </span>
-            <span className={`history-chip ${data.data_source === 'real' ? 'is-real' : 'is-test'}`}>
-              {data.data_source === 'real' ? '실제' : '테스트'}
-            </span>
           </div>
           <p className="page-description">
             {modeLabel[data.requested_mode]} 방식으로 측정한 세션이에요. · 측정 길이{' '}

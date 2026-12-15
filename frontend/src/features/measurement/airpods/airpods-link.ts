@@ -61,21 +61,22 @@ function remember(key: string, value: string | null) {
 
 const currentSearch = () => (typeof window === 'undefined' ? '' : window.location.search);
 
-/** `?airpods=helper` turns the AirPods helper path on for this tab, `?airpods=off` turns it off. */
-export function airpodsHelperEnabled(
-  search: string = currentSearch(),
-  dev: boolean = import.meta.env.DEV,
-): boolean {
-  if (!dev) return false;
+/**
+ * `?airpods=helper` turns the AirPods helper path on for this tab, `?airpods=off` turns it off.
+ * Works on the deployed build too (시연용): the helper still only accepts this computer's address
+ * (loopback, see connect) and pitch samples never leave the browser. On the dev server the
+ * calibration card always shows the section so the helper can be connected from there.
+ */
+export function airpodsHelperEnabled(search: string = currentSearch()): boolean {
   const flag = new URLSearchParams(search).get('airpods');
   if (flag === 'helper') remember(flagKey, 'helper');
   if (flag === 'off') remember(flagKey, null);
   return (flag ?? stored(flagKey)) === 'helper';
 }
 
-/** Turn the AirPods helper path on for this tab, as `?airpods=helper` does (dev server only). */
-export function rememberAirPodsHelper(dev: boolean = import.meta.env.DEV) {
-  if (dev) remember(flagKey, 'helper');
+/** Turn the AirPods helper path on for this tab, as `?airpods=helper` does. */
+export function rememberAirPodsHelper() {
+  remember(flagKey, 'helper');
 }
 
 /**
