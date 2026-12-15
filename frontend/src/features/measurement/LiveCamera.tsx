@@ -9,7 +9,6 @@ import { ArrowDownToLine, Ear, Lightbulb, ScanFace, ShieldCheck } from 'lucide-r
 import { guideLabel, policy, type Level } from '@ecolephant/ai';
 import { useMeasurement } from '../../state/measurement';
 import { useWebcam } from '../camera/useWebcam';
-import { headAngleText, useAirPods } from './airpods/airpods-link';
 import { cameraPipeline, useCameraPipeline } from './camera-pipeline';
 import { GuideSilhouette } from './GuideSilhouette';
 import { levelLabel, postureLabel } from './labels';
@@ -28,7 +27,7 @@ import { TurtleFilter } from './TurtleFilter';
  * standard posture pages.
  *
  * The webcam values are ratios against the user's own standard posture (draft policy), not
- * angles: no degrees are shown for them. Degrees appear only when AirPods measured them.
+ * angles: no degrees are shown for them. AirPods degrees are on their own card (AirPodsHeadCard).
  */
 
 interface Band {
@@ -131,7 +130,6 @@ interface Layout {
   forward: number | null;
   drop: number | null;
   noseDrop: number | null;
-  angle?: number | null;
   /** Under the bars: what they mean now, and the next step. */
   footer: ReactNode;
   /** Drawn over the picture (the turtle filter while measuring). */
@@ -208,12 +206,6 @@ function PostureView(props: Layout) {
             />
           </div>
         )}
-        {props.angle != null && (
-          <p className="live-camera-angle">
-            {headAngleText(props.angle).label} <strong>{headAngleText(props.angle).value}</strong> ·
-            AirPods로 측정
-          </p>
-        )}
         <div className="live-camera-note">{props.footer}</div>
       </div>
     </div>
@@ -266,7 +258,6 @@ export function LiveCamera() {
 
   const paused = state.phase === 'paused' || state.phase === 'recalibrating';
   const latest = paused ? null : state.latest;
-  const pitchChange = useAirPods((view) => view.pitchChangeDeg);
   const status = paused
     ? state.phase === 'paused'
       ? '일시정지'
@@ -290,9 +281,6 @@ export function LiveCamera() {
         forward={latest?.camera_forward_change ?? null}
         drop={latest?.camera_drop_change ?? null}
         noseDrop={latest?.camera_nose_drop_change ?? null}
-        // AirPods measurements only: the live signed change, so lifting the head shows too
-        // (the judged angle stays clamped at 0°).
-        angle={latest?.display_angle_deg == null ? null : (pitchChange ?? latest.display_angle_deg)}
         overlay={<TurtleFilter videoRef={camera.videoRef} />}
         footer={
           <>
